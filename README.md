@@ -9,9 +9,14 @@ Es un proyecto monousuario y en desarrollo. Sirve para aprender y experimentar c
 - Entrar con contraseña desde una PC o un celular de la misma LAN.
 - Crear carpetas, subir, renombrar, mover y descargar archivos en **Mi Drive**.
 - Vincular otras carpetas del host en **solo lectura**, por ejemplo apuntes o películas. Sus archivos permanecen en la ruta original.
+- Ver imágenes y PDF en línea, además de descargarlos.
+- Buscar por nombre en Mi Drive y en las ubicaciones vinculadas, y elegir lista o cuadrícula.
+- Subir varios archivos a la vez arrastrándolos, con progreso.
+- Marcar favoritos y organizar elementos con etiquetas.
+- Mover elementos a una papelera recuperable, restaurarlos o vaciarla manualmente.
 - Buscar dentro de la carpeta abierta y ordenar por nombre o fecha.
 
-**Todavía no incluye** vista previa, borrado, sincronización automática, compartidos ni varios usuarios. La [especificación y hoja de ruta](docs/SPEC.md) detalla lo implementado y lo próximo.
+La papelera no borra archivos automáticamente; el vaciado es manual y definitivo. **Todavía no incluye** sincronización automática, compartidos ni varios usuarios. La [especificación y hoja de ruta](docs/SPEC.md) detalla lo implementado y lo próximo.
 
 ## Probarlo en CachyOS / Arch
 
@@ -80,6 +85,15 @@ Backend en Python/FastAPI, páginas HTML con CSS y JavaScript pequeños, SQLite 
 ```bash
 python -m pip install -r requirements-dev.txt
 pytest
+```
+
+En Windows, podés crear un entorno virtual antes de instalar las dependencias:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
 Las ramas se usan así: `main` es la versión recomendada, `cachyos` es la rama de trabajo para nuevas funciones y `debian` conserva la versión anterior orientada a Debian/Ubuntu.

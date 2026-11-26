@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import json
 import sqlite3
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
@@ -21,14 +23,17 @@ def valid_name(name: str) -> str:
 def folder(db: sqlite3.Connection, folder_id: str | None):
     if not folder_id:
         return None
-    row = db.execute("SELECT * FROM nodes WHERE id = ? AND kind = 'folder'", (folder_id,)).fetchone()
+    row = db.execute(
+        "SELECT * FROM nodes WHERE id = ? AND kind = 'folder' AND trashed_at IS NULL",
+        (folder_id,),
+    ).fetchone()
     if row is None:
         raise HTTPException(404, "Carpeta no encontrada.")
     return row
 
 
 def node(db: sqlite3.Connection, node_id: str):
-    row = db.execute("SELECT * FROM nodes WHERE id = ?", (node_id,)).fetchone()
+    row = db.execute("SELECT * FROM nodes WHERE id = ? AND trashed_at IS NULL", (node_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Elemento no encontrado.")
     return row
@@ -36,7 +41,7 @@ def node(db: sqlite3.Connection, node_id: str):
 
 def conflict(db: sqlite3.Connection, parent_id: str | None, name: str, exclude: str | None = None) -> None:
     row = db.execute(
-        "SELECT id FROM nodes WHERE parent_id IS ? AND name = ? COLLATE NOCASE AND id != ?",
+        "SELECT id FROM nodes WHERE parent_id IS ? AND name = ? COLLATE NOCASE AND id != ? AND trashed_at IS NULL",
         (parent_id, name, exclude or ""),
     ).fetchone()
     if row:
@@ -45,7 +50,10 @@ def conflict(db: sqlite3.Connection, parent_id: str | None, name: str, exclude: 
 
 def children(db: sqlite3.Connection, parent_id: str | None, sort: str):
     order = "updated_at DESC, name COLLATE NOCASE" if sort == "date" else "kind DESC, name COLLATE NOCASE"
-    return db.execute(f"SELECT * FROM nodes WHERE parent_id IS ? ORDER BY {order}", (parent_id,)).fetchall()
+    return db.execute(
+        f"SELECT * FROM nodes WHERE parent_id IS ? AND trashed_at IS NULL ORDER BY {order}",
+        (parent_id,),
+    ).fetchall()
 
 
 def breadcrumbs(db: sqlite3.Connection, folder_id: str | None):
@@ -62,7 +70,148 @@ def breadcrumbs(db: sqlite3.Connection, folder_id: str | None):
 
 
 def all_folders(db: sqlite3.Connection):
-    return db.execute("SELECT id, parent_id, name FROM nodes WHERE kind = 'folder' ORDER BY name COLLATE NOCASE").fetchall()
+    return db.execute(
+        "SELECT id, parent_id, name FROM nodes WHERE kind = 'folder' AND trashed_at IS NULL ORDER BY name COLLATE NOCASE"
+    ).fetchall()
+
+
+def trash_entries(settings: Settings):
+    with database_connection(settings) as db:
+        return db.execute("""
+            SELECT n.*
+            FROM nodes AS n
+            LEFT JOIN nodes AS parent ON parent.id = n.parent_id
+            WHERE n.trashed_at IS NOT NULL
+              AND (n.parent_id IS NULL OR parent.trashed_at IS NULL)
+            ORDER BY n.trashed_at DESC, n.name COLLATE NOCASE
+        """).fetchall()
+
+
+def favorite_entries(settings: Settings):
+    with database_connection(settings) as db:
+        return db.execute(
+            "SELECT * FROM nodes WHERE is_favorite = 1 AND trashed_at IS NULL "
+            "ORDER BY kind DESC, name COLLATE NOCASE"
+        ).fetchall()
+
+
+def toggle_favorite(settings: Settings, node_id: str) -> tuple[str | None, bool]:
+    with database_connection(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        item = node(db, node_id)
+        favorite = not bool(item["is_favorite"])
+        db.execute("UPDATE nodes SET is_favorite = ? WHERE id = ?", (int(favorite), node_id))
+        return item["parent_id"], favorite
+
+
+def update_tags(settings: Settings, node_id: str, value: str) -> str | None:
+    tags: list[str] = []
+    seen: set[str] = set()
+    for raw in value.split(","):
+        tag = raw.strip()
+        if not tag:
+            continue
+        if len(tag) > 32 or any(ord(char) < 32 for char in tag):
+            raise HTTPException(400, "Cada etiqueta debe tener hasta 32 caracteres.")
+        key = tag.casefold()
+        if key not in seen:
+            seen.add(key)
+            tags.append(tag)
+    if len(tags) > 10:
+        raise HTTPException(400, "Podés guardar hasta 10 etiquetas por elemento.")
+    with database_connection(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        item = node(db, node_id)
+        db.execute("UPDATE nodes SET tags_json = ? WHERE id = ?", (json.dumps(tags, ensure_ascii=False), node_id))
+        return item["parent_id"]
+
+
+def trash_node(settings: Settings, node_id: str) -> str | None:
+    marker = datetime.now(UTC).isoformat(timespec="microseconds")
+    with database_connection(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        item = node(db, node_id)
+        db.execute("""
+            WITH RECURSIVE subtree(id) AS (
+                SELECT id FROM nodes WHERE id = ? AND trashed_at IS NULL
+                UNION ALL
+                SELECT child.id FROM nodes AS child
+                JOIN subtree AS parent ON child.parent_id = parent.id
+                WHERE child.trashed_at IS NULL
+            )
+            UPDATE nodes SET trashed_at = ?
+            WHERE id IN (SELECT id FROM subtree)
+        """, (node_id, marker))
+        return item["parent_id"]
+
+
+def restore_node(settings: Settings, node_id: str) -> None:
+    with database_connection(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        item = db.execute("SELECT * FROM nodes WHERE id = ? AND trashed_at IS NOT NULL", (node_id,)).fetchone()
+        if item is None:
+            raise HTTPException(404, "Elemento no encontrado en la papelera.")
+        if item["parent_id"] is not None:
+            parent = db.execute("SELECT trashed_at FROM nodes WHERE id = ?", (item["parent_id"],)).fetchone()
+            if parent is None or parent["trashed_at"] is not None:
+                raise HTTPException(409, "Restaurá primero la carpeta que contiene este elemento.")
+        conflict(db, item["parent_id"], item["name"], node_id)
+        marker = item["trashed_at"]
+        db.execute("""
+            WITH RECURSIVE subtree(id) AS (
+                SELECT id FROM nodes WHERE id = ? AND trashed_at = ?
+                UNION ALL
+                SELECT child.id FROM nodes AS child
+                JOIN subtree AS parent ON child.parent_id = parent.id
+                WHERE child.trashed_at = ?
+            )
+            UPDATE nodes SET trashed_at = NULL
+            WHERE id IN (SELECT id FROM subtree)
+        """, (node_id, marker, marker))
+
+
+def permanently_delete_trashed_node(settings: Settings, node_id: str) -> int:
+    with database_connection(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        item = db.execute("SELECT id FROM nodes WHERE id = ? AND trashed_at IS NOT NULL", (node_id,)).fetchone()
+        if item is None:
+            raise HTTPException(404, "Elemento no encontrado en la papelera.")
+        descendants = db.execute("""
+            WITH RECURSIVE subtree(id, depth) AS (
+                SELECT id, 0 FROM nodes WHERE id = ?
+                UNION ALL
+                SELECT child.id, parent.depth + 1
+                FROM nodes AS child JOIN subtree AS parent ON child.parent_id = parent.id
+            )
+            SELECT n.id, n.storage_name, subtree.depth
+            FROM subtree JOIN nodes AS n ON n.id = subtree.id
+            ORDER BY subtree.depth DESC
+        """, (node_id,)).fetchall()
+        storage_names = [row["storage_name"] for row in descendants if row["storage_name"]]
+        for row in descendants:
+            db.execute("DELETE FROM nodes WHERE id = ?", (row["id"],))
+    root = settings.data_dir.resolve()
+    for storage_name in storage_names:
+        path = (root / storage_name).resolve()
+        if path.parent == root:
+            path.unlink(missing_ok=True)
+    return len(descendants)
+
+
+def empty_trash(settings: Settings) -> int:
+    with database_connection(settings) as db:
+        roots = db.execute("""
+            SELECT n.id
+            FROM nodes AS n
+            LEFT JOIN nodes AS parent ON parent.id = n.parent_id
+            WHERE n.trashed_at IS NOT NULL
+              AND (n.parent_id IS NULL OR parent.trashed_at IS NULL)
+            ORDER BY n.id
+        """).fetchall()
+    deleted = 0
+    for item in roots:
+        deleted += permanently_delete_trashed_node(settings, item["id"])
+    return deleted
 
 
 def create_folder(settings: Settings, parent_id: str | None, name: str):

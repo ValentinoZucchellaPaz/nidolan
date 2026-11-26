@@ -2,10 +2,13 @@
 {% block body %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⌂</span><span>NidoLAN</span></a>
+    <a class="brand" href="/"><img class="brand-mark" src="/static/nidolan-icon.png" alt="" aria-hidden="true"><span>NidoLAN</span></a>
     <nav>
       <a class="nav-link {% if active == 'home' %}selected{% endif %}" href="/"><span aria-hidden="true">⌂</span> Inicio</a>
       <a class="nav-link {% if active == 'drive' %}selected{% endif %}" href="/drive"><span aria-hidden="true">▣</span> Mi Drive</a>
+      <a class="nav-link {% if active == 'search' %}selected{% endif %}" href="/search"><span aria-hidden="true">⌕</span> Buscar</a>
+      <a class="nav-link {% if active == 'favorites' %}selected{% endif %}" href="/favorites"><span aria-hidden="true">★</span> Favoritos</a>
+      <a class="nav-link {% if active == 'trash' %}selected{% endif %}" href="/trash"><span aria-hidden="true">▤</span> Papelera</a>
       <p class="nav-caption">Ubicaciones vinculadas</p>
       {% for source in sources %}
       <a class="nav-link {% if active == source.id %}selected{% endif %}" href="/sources/{{ source.id }}/">

@@ -9,6 +9,7 @@ from app.config import Settings
 from app.db import reset_admin_password, setup_storage
 from app.drive import router as drive_router
 from app.sources import configured_sources, router as sources_router
+from app.search import router as search_router
 from app.views import STATIC_DIR
 
 
@@ -27,4 +28,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(drive_router)
     application.include_router(sources_router)
+    application.include_router(search_router)
     return application

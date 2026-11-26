@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 
 from app.auth import User, current_user
 from app.config import Settings
+from app.media import inline_file_response, preview_mime_type
 from app.views import describe_entry, render
 
 router = APIRouter(tags=["sources"], dependencies=[Depends(current_user)])
@@ -68,16 +69,55 @@ def source_root(source_id: str, user: User):
     return RedirectResponse(f"/sources/{source_id}/", status_code=303)
 
 
+@router.get("/source-preview/{source_id}/{relative:path}")
+def preview_source(source_id: str, relative: str, request: Request, user: User):
+    settings = request.app.state.settings
+    source = source_by_id(settings, source_id)
+    path = resolved_source_path(source, relative)
+    mime_type = preview_mime_type(path.name)
+    if not path.is_file() or mime_type is None:
+        raise HTTPException(415, "La vista previa solo está disponible para imágenes y PDF.")
+    parent = Path(relative).parent
+    parent_path = "" if str(parent) == "." else parent.as_posix()
+    back_url = f"/sources/{source_id}/" + quote(parent_path, safe="/")
+    content_url = f"/source-content/{source_id}/{quote(relative, safe='/')}"
+    download_url = f"/source-download/{source_id}/{quote(relative, safe='/')}"
+    return render(
+        request,
+        "preview.html",
+        title=path.name,
+        name=path.name,
+        mime_type=mime_type,
+        content_url=content_url,
+        download_url=download_url,
+        back_url=back_url,
+        location_label=source["name"],
+        sources=configured_sources(settings),
+        active=source_id,
+    )
+
+
+@router.get("/source-content/{source_id}/{relative:path}")
+def preview_source_content(source_id: str, relative: str, request: Request, user: User):
+    source = source_by_id(request.app.state.settings, source_id)
+    path = resolved_source_path(source, relative)
+    if not path.is_file():
+        raise HTTPException(404, "Archivo no encontrado.")
+    return inline_file_response(path)
+
+
 @router.get("/sources/{source_id}/{relative:path}")
-def browse_source(source_id: str, relative: str, request: Request, user: User, sort: str = "name"):
+def browse_source(source_id: str, relative: str, request: Request, user: User, sort: str = "name", view: str = "list"):
     source = source_by_id(request.app.state.settings, source_id)
     all_sources = configured_sources(request.app.state.settings)
+    sort = "date" if sort == "date" else "name"
+    view = "grid" if view == "grid" else "list"
     if not source_status(source):
         if relative:
             raise HTTPException(503, "Esta ubicación no está disponible.")
-        return render(request, "browser.html", title=source["name"], sources=all_sources, active=source_id,
-                      entries=[], crumbs=[], parent_url="/", current_url=f"/sources/{source_id}/",
-                      offline=True, managed=False, sort=sort, folders=[])
+            return render(request, "browser.html", title=source["name"], sources=all_sources, active=source_id,
+                          entries=[], crumbs=[], parent_url="/", current_url=f"/sources/{source_id}/",
+                          offline=True, managed=False, sort=sort, view=view, folders=[])
     current = resolved_source_path(source, relative)
     if not current.is_dir():
         raise HTTPException(404, "Abrí la carpeta o descargá el archivo.")
@@ -105,9 +145,18 @@ def browse_source(source_id: str, relative: str, request: Request, user: User, s
                 continue
             path = (Path(relative) / item.name).as_posix() if relative else item.name
             url = f"/sources/{source_id}/{quote(path, safe='/')}"
-            entries.append(describe_entry(item.name, item.is_dir(), 0 if item.is_dir() else info.st_size,
-                                          url if item.is_dir() else f"/source-download/{source_id}/{quote(path, safe='/')}",
-                                          info.st_mtime))
+            entry = describe_entry(
+                item.name,
+                item.is_dir(),
+                0 if item.is_dir() else info.st_size,
+                url if item.is_dir() else f"/source-download/{source_id}/{quote(path, safe='/')}",
+                info.st_mtime,
+            )
+            if not item.is_dir() and preview_mime_type(item.name):
+                encoded_path = quote(path, safe="/")
+                entry["preview_url"] = f"/source-preview/{source_id}/{encoded_path}"
+                entry["content_url"] = f"/source-content/{source_id}/{encoded_path}"
+            entries.append(entry)
     except OSError as exc:
         raise HTTPException(503, "No se pudo leer esta carpeta.") from exc
     parts = Path(relative).parts if relative else ()
@@ -118,7 +167,7 @@ def browse_source(source_id: str, relative: str, request: Request, user: User, s
     current_url = crumbs[-1]["url"]
     return render(request, "browser.html", title=crumbs[-1]["name"], sources=all_sources,
                   active=source_id, entries=entries, crumbs=crumbs, parent_url=parent_url,
-                  current_url=current_url, offline=False, managed=False, sort=sort, folders=[])
+                  current_url=current_url, offline=False, managed=False, sort=sort, view=view, folders=[])
 
 
 @router.get("/source-download/{source_id}/{relative:path}")

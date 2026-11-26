@@ -1,0 +1,12 @@
+{% extends "shell.html" %}
+{% from "rows.html" import row %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Acceso rápido</p><h1>Favoritos</h1><p>Archivos y carpetas que marcaste para encontrarlos rápido.</p></div>
+</div>
+{% if entries %}
+<div class="file-list">{% for entry in entries %}{{ row(entry) }}{% endfor %}</div>
+{% else %}
+<p class="empty">Todavía no tienes favoritos. Usa el menú ··· de un elemento para marcarlo.</p>
+{% endif %}
+{% endblock %}

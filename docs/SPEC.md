@@ -2,15 +2,16 @@
 
 ## Objetivo y alcance
 
-Una persona administra archivos desde una PC servidora en la LAN y los abre desde navegador de escritorio o celular. Hay dos espacios: **Mi Drive**, gestionado por la app, y **ubicaciones vinculadas**, carpetas del host montadas en modo solo lectura. La primera entrega permite navegar, buscar dentro de la carpeta visible, ordenar, subir, descargar, crear carpetas, renombrar y mover elementos gestionados. No incluye borrar, compartir ni acceso desde Internet.
+Una persona administra archivos desde una PC servidora en la LAN y los abre desde navegador de escritorio o celular. Hay dos espacios: **Mi Drive**, gestionado por la app, y **ubicaciones vinculadas**, carpetas del host montadas en modo solo lectura. La app permite navegar, buscar dentro de la carpeta visible, ordenar, subir, descargar, crear carpetas, renombrar y mover elementos gestionados; también ofrece vista previa de imágenes/PDF, búsqueda global por nombre, cuadrícula, favoritos, etiquetas y papelera recuperable. No incluye compartir ni acceso desde Internet.
 
 ## Recorridos y navegación
 
 1. Después de entrar, Inicio muestra ubicaciones y archivos recientes. La barra lateral permite ir a Mi Drive o a cualquier ubicación vinculada.
 2. En una carpeta, las migas de pan y Volver permiten regresar; cada carpeta se abre desde toda su fila. En celular la barra lateral se abre desde el encabezado.
-3. En Mi Drive, Subir usa la carpeta actual como destino. + Carpeta crea una subcarpeta. El menú `···` de una fila permite renombrar o mover; el destino se elige de las carpetas gestionadas o de la raíz.
-4. Un archivo se descarga desde toda la fila. La búsqueda filtra solo los elementos visibles de esa carpeta. El orden se elige entre nombre y fecha reciente.
+3. En Mi Drive, Subir usa la carpeta actual como destino y admite selección múltiple o arrastrar archivos. + Carpeta crea una subcarpeta. El menú `···` permite marcar favoritos, editar etiquetas, renombrar, mover o enviar a la papelera; el destino se elige de las carpetas gestionadas o de la raíz.
+4. Un archivo se descarga desde toda la fila; imágenes y PDF también tienen vista previa autenticada. La búsqueda local filtra la carpeta visible y **Buscar** consulta nombres en Mi Drive y las ubicaciones vinculadas. La vista de cuadrícula muestra miniaturas de imágenes. El orden se elige entre nombre y fecha reciente.
 5. Una ubicación sin montar sigue visible e informa cómo recuperarla. No bloquea Mi Drive ni otras ubicaciones.
+6. La papelera permite restaurar elementos y vaciarla manualmente con confirmación. Al restaurar una carpeta se recuperan sus descendientes enviados junto con ella. No hay borrado automático.
 
 ## Contrato HTTP y datos
 
@@ -22,13 +23,27 @@ Todas las rutas siguientes requieren sesión, salvo login y los assets estático
 | `GET /drive`, `GET /drive/{folder_id}` | Explorar raíz o carpeta gestionada; `?sort=name|date` |
 | `POST /folders` | Crear con campos `parent` y `name` |
 | `POST /files` | Subir `upload` a `parent` |
+| `POST /files/batch` | Subir varios campos `upload` a `parent` |
 | `POST /nodes/{id}/rename` | Renombrar con `name` |
 | `POST /nodes/{id}/move` | Mover con `destination` (vacío = raíz) |
+| `POST /nodes/{id}/favorite` | Alternar el estado de favorito |
+| `POST /nodes/{id}/tags` | Guardar etiquetas separadas por comas |
+| `GET /favorites` | Listar elementos favoritos |
+| `POST /nodes/{id}/trash` | Mover el elemento y sus descendientes activos a la papelera |
+| `GET /trash` | Listar elementos recuperables |
+| `POST /trash/{id}/restore` | Restaurar un elemento y su subárbol |
+| `POST /trash/{id}/delete` | Eliminar definitivamente un elemento de la papelera |
+| `POST /trash/empty` | Vaciar definitivamente la papelera |
 | `GET /files/{id}/download` | Descargar archivo gestionado |
+| `GET /files/{id}/preview` | Página de vista previa de imagen o PDF |
+| `GET /files/{id}/content` | Contenido multimedia autenticado en línea |
+| `GET /search?q=...` | Búsqueda global por nombre |
 | `GET /sources/{id}/{path}` | Explorar carpeta vinculada |
 | `GET /source-download/{id}/{path}` | Descargar archivo vinculado |
+| `GET /source-preview/{id}/{path}` | Vista previa de imagen o PDF vinculado |
+| `GET /source-content/{id}/{path}` | Contenido multimedia vinculado en línea |
 
-`/facultad` y `/facultad-descarga/...` redirigen a las rutas nuevas por compatibilidad. Los nodos gestionados residen en SQLite; los archivos físicos mantienen su nombre interno no predecible en `/data`. La migración `user_version=1` copia los registros de `files` a `nodes` sin mover blobs ni cambiar IDs. La tabla anterior se conserva para facilitar inspección o recuperación, pero `nodes` pasa a ser la fuente activa.
+`/facultad` y `/facultad-descarga/...` redirigen a las rutas nuevas por compatibilidad. Los nodos gestionados residen en SQLite; los archivos físicos mantienen su nombre interno no predecible en `/data`. La migración `user_version=1` copia los registros de `files` a `nodes` sin mover blobs ni cambiar IDs; la versión 2 agrega `trashed_at` y la versión 3 agrega favoritos y etiquetas. La tabla anterior se conserva para facilitar inspección o recuperación, pero `nodes` pasa a ser la fuente activa.
 
 Una configuración JSON registra `id`, nombre visible y ruta **interna** de cada ubicación. Docker monta la ruta del host en esa ruta interna con `:ro`. Los cambios de configuración requieren reinicio del contenedor. El servidor resuelve y valida cada ruta bajo la raíz correspondiente; un enlace simbólico que sale de ella no se lista ni se descarga.
 
@@ -45,8 +60,5 @@ Los nombres vacíos, `.`/`..`, separadores y NUL son inválidos. Crear, mover o 
 
 ## Próximas funciones, por prioridad
 
-1. **Vista previa:** primero PDF e imágenes mediante respuesta autenticada en línea con MIME seguro; validar vídeos grandes y solicitudes Range antes de incorporarlos. Archivos activos o desconocidos seguirán descargándose.
-2. **Búsqueda global:** consulta entre Mi Drive y fuentes vinculadas, con estados para fuentes desconectadas.
-3. **Cuadrícula:** alternativa a la lista para colecciones visuales.
-4. **Papelera:** borrado recuperable y política de retención, después de definir copias de seguridad.
-5. **Compartidos:** necesitará definir usuarios, permisos y exposición segura antes de implementarse.
+1. **Vídeo:** validar archivos grandes y solicitudes Range antes de habilitar reproducción en línea.
+2. **Compartidos:** necesitará definir usuarios, permisos y exposición segura antes de implementarse.

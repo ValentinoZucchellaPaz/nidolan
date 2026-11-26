@@ -35,6 +35,16 @@ def test_files_require_a_session(tmp_path: Path) -> None:
     assert client.get("/files/not-real/download", follow_redirects=False).headers["location"] == "/login"
 
 
+def test_brand_icon_is_served_as_png(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    page = client.get("/login")
+    icon = client.get("/static/nidolan-icon.png")
+    assert 'rel="icon"' in page.text
+    assert icon.status_code == 200
+    assert icon.headers["content-type"].startswith("image/png")
+    assert icon.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+
 def test_login_rejects_bad_password_and_allows_valid_one(tmp_path: Path) -> None:
     client = make_client(tmp_path)
     failed = client.post("/login", data={"username": "admin", "password": "bad"}, follow_redirects=False)
@@ -160,7 +170,7 @@ def test_legacy_files_migrate_once_without_losing_blob_or_login(tmp_path: Path) 
     make_client(tmp_path)
     with sqlite3.connect(state / "selfdrive.sqlite3") as db:
         assert db.execute("SELECT count(*) FROM nodes WHERE id='legacy'").fetchone()[0] == 1
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_multiple_sources_and_symlink_escape(tmp_path: Path) -> None:
@@ -180,3 +190,127 @@ def test_multiple_sources_and_symlink_escape(tmp_path: Path) -> None:
     assert client.get("/source-download/peliculas/film.mkv").content == b"movie"
     assert client.get("/source-download/peliculas/escape").status_code == 404
     assert not list((tmp_path / "data").glob("*.bin"))
+
+
+def test_trash_restores_folder_and_its_contents(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    login(client)
+    client.post("/folders", data={"name": "Recuperable", "parent": ""})
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        folder_id = db.execute("SELECT id FROM nodes WHERE name='Recuperable'").fetchone()[0]
+    client.post("/files", data={"parent": folder_id}, files={"upload": ("nota.txt", b"contenido", "text/plain")})
+
+    trashed = client.post(f"/nodes/{folder_id}/trash", follow_redirects=False)
+    assert trashed.status_code == 303
+    assert "Recuperable" not in client.get("/drive").text
+    trash_page = client.get("/trash")
+    assert "Recuperable" in trash_page.text
+    assert "nota.txt" not in trash_page.text
+
+    restored = client.post(f"/trash/{folder_id}/restore", follow_redirects=False)
+    assert restored.status_code == 303
+    assert "Recuperable" in client.get("/drive").text
+    assert "nota.txt" in client.get(f"/drive/{folder_id}").text
+
+
+def test_preview_and_global_search_cover_managed_and_linked_files(tmp_path: Path) -> None:
+    library = tmp_path / "library"
+    library.mkdir()
+    source_image = library / "needle-linked.png"
+    source_image.write_bytes(b"fake png bytes")
+    config = tmp_path / "sources.json"
+    config.write_text(json.dumps([{"id": "library", "name": "Biblioteca", "path": str(library)}]), encoding="utf-8")
+    settings = Settings(
+        username="admin",
+        password="correct horse battery staple",
+        session_secret="e" * 32,
+        data_dir=tmp_path / "data",
+        state_dir=tmp_path / "state",
+        library_dir=library,
+        sources_file=config,
+    )
+    client = TestClient(create_app(settings))
+    login(client)
+    client.post("/files", files={"upload": ("needle-managed.pdf", b"%PDF", "application/pdf")})
+
+    results = client.get("/search", params={"q": "needle"})
+    assert results.status_code == 200
+    assert "needle-managed.pdf" in results.text
+    assert "needle-linked.png" in results.text
+
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        managed_id = db.execute("SELECT id FROM nodes WHERE name='needle-managed.pdf'").fetchone()[0]
+    preview = client.get(f"/files/{managed_id}/preview")
+    assert preview.status_code == 200
+    assert f"/files/{managed_id}/content" in preview.text
+    content = client.get(f"/files/{managed_id}/content")
+    assert content.status_code == 200
+    assert content.headers["content-type"].startswith("application/pdf")
+    assert content.headers["content-disposition"].startswith("inline")
+    assert content.headers["x-content-type-options"] == "nosniff"
+
+    linked_preview = client.get("/source-preview/library/needle-linked.png")
+    assert linked_preview.status_code == 200
+    assert client.get("/source-content/library/needle-linked.png").content == b"fake png bytes"
+    grid = client.get("/sources/library/", params={"view": "grid"})
+    assert "file-grid" in grid.text
+    assert "grid-thumb" in grid.text
+
+
+def test_batch_upload_and_favorites_with_tags(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    login(client)
+    response = client.post(
+        "/files/batch",
+        data={"parent": "", "view": "grid", "sort": "name"},
+        files=[
+            ("upload", ("uno.txt", b"uno", "text/plain")),
+            ("upload", ("dos.txt", b"dos", "text/plain")),
+        ],
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert "uploaded=2" in response.headers["location"]
+
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        node_id = db.execute("SELECT id FROM nodes WHERE name='uno.txt'").fetchone()[0]
+    assert client.post(f"/nodes/{node_id}/favorite", follow_redirects=False).status_code == 303
+    assert client.post(
+        f"/nodes/{node_id}/tags",
+        data={"tags": "trabajo, importante, trabajo"},
+        follow_redirects=False,
+    ).status_code == 303
+    favorites = client.get("/favorites")
+    assert "uno.txt" in favorites.text
+    assert "trabajo" in favorites.text
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        is_favorite, tags = db.execute(
+            "SELECT is_favorite, tags_json FROM nodes WHERE id=?", (node_id,)
+        ).fetchone()
+    assert is_favorite == 1
+    assert json.loads(tags) == ["trabajo", "importante"]
+
+
+def test_empty_trash_permanently_removes_trashed_files(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    login(client)
+    client.post("/folders", data={"name": "eliminar-carpeta", "parent": ""})
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        folder_id = db.execute("SELECT id FROM nodes WHERE name='eliminar-carpeta'").fetchone()[0]
+    client.post(
+        "/files",
+        data={"parent": folder_id},
+        files={"upload": ("eliminar.txt", b"se borra", "text/plain")},
+    )
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        node_id, storage_name = db.execute(
+            "SELECT id, storage_name FROM nodes WHERE name='eliminar.txt'"
+        ).fetchone()
+    blob = tmp_path / "data" / storage_name
+    assert blob.exists()
+    assert client.post(f"/nodes/{folder_id}/trash", follow_redirects=False).status_code == 303
+    assert client.post("/trash/empty", follow_redirects=False).status_code == 303
+    assert not blob.exists()
+    with sqlite3.connect(tmp_path / "state" / "selfdrive.sqlite3") as db:
+        assert db.execute("SELECT 1 FROM nodes WHERE id=?", (node_id,)).fetchone() is None
+        assert db.execute("SELECT 1 FROM nodes WHERE id=?", (folder_id,)).fetchone() is None

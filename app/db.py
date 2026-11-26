@@ -65,13 +65,23 @@ def setup_storage(settings: Settings) -> None:
                     size_bytes INTEGER NOT NULL DEFAULT 0 CHECK(size_bytes >= 0),
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL,
+                    trashed_at TEXT,
                     CHECK ((kind = 'folder' AND storage_name IS NULL) OR (kind = 'file' AND storage_name IS NOT NULL))
                 );
                 INSERT INTO nodes (id, parent_id, name, kind, storage_name, size_bytes, created_at, updated_at)
                 SELECT id, NULL, original_name, 'file', storage_name, size_bytes, created_at, created_at FROM files;
-                PRAGMA user_version = 1;
+                PRAGMA user_version = 2;
                 COMMIT;
             """)
+            version = 2
+        elif version < 2:
+            db.execute("ALTER TABLE nodes ADD COLUMN trashed_at TEXT")
+            db.execute("PRAGMA user_version = 2")
+            version = 2
+        if version < 3:
+            db.execute("ALTER TABLE nodes ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+            db.execute("ALTER TABLE nodes ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]'")
+            db.execute("PRAGMA user_version = 3")
         if db.execute("SELECT id FROM users WHERE username = ?", (settings.username,)).fetchone() is None:
             db.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", (settings.username, hash_password(settings.password)))
 

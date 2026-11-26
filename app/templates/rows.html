@@ -12,11 +12,12 @@
 <article class="file-row" data-name="{{ entry.name|lower }}">
   <a class="row-link" href="{{ entry.url }}" aria-label="{{ 'Abrir carpeta' if entry.kind == 'folder' else 'Descargar archivo' }} {{ entry.name }}">
     <span class="entry-icon">{{ icon(entry.icon) }}</span>
-    <span class="entry-name" title="{{ entry.name }}">{{ entry.name }}</span>
+    <span class="entry-name" title="{{ entry.name }}">{{ entry.name }}{% if entry.favorite %}<span class="favorite-mark" aria-label="Favorito"> ★</span>{% endif %}{% if entry.tags %}<span class="tag-list">{% for tag in entry.tags %}<span class="tag-chip">{{ tag }}</span>{% endfor %}</span>{% endif %}</span>
     <span class="entry-size">{{ entry.size }}</span>
     <time class="entry-date">{{ entry.date }}</time>
     <span class="row-chevron" aria-hidden="true">›</span>
   </a>
-  {% if managed %}<button type="button" class="row-menu" data-node-id="{{ entry.id }}" data-node-name="{{ entry.name }}" aria-label="Opciones de {{ entry.name }}">···</button>{% endif %}
+  {% if entry.preview_url %}<a class="row-preview" href="{{ entry.preview_url }}" aria-label="Vista previa de {{ entry.name }}">Vista previa</a>{% endif %}
+  {% if managed %}<button type="button" class="row-menu" data-node-id="{{ entry.id }}" data-node-name="{{ entry.name }}" data-node-favorite="{{ 'true' if entry.favorite else 'false' }}" data-node-tags="{{ entry.tags|join(', ') }}" aria-label="Opciones de {{ entry.name }}">···</button>{% endif %}
 </article>
 {% endmacro %}
