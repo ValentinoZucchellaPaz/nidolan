@@ -18,7 +18,7 @@ tests/             pruebas funcionales de la API
 v1/                implementación anterior, solo como referencia
 ```
 
-React pide JSON a `/api` cuando necesita información o hace cambios. FastAPI entrega también el build estático de Vite en producción: **un solo contenedor y un solo puerto**. Node se usa para desarrollar y compilar el frontend; no queda como servidor de producción. El contrato de rutas está en [docs/SPEC.md](docs/SPEC.md).
+React pide JSON a `/api` cuando necesita información o hace cambios. FastAPI entrega también el build estático de Vite en producción: **un solo contenedor y un solo puerto**. Node se usa para desarrollar y compilar el frontend; no queda como servidor de producción. El contrato de rutas está en [docs/SPEC.md](docs/SPEC.md) y las próximas tareas en [docs/PENDIENTES.md](docs/PENDIENTES.md).
 
 ## Iniciar con Docker
 
