@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import type { Source } from "../api/types";
+import { NavIcon } from "./NavIcon";
 
 export function Shell({
   username,
@@ -71,7 +72,7 @@ export function Shell({
           aria-label="Cerrar navegación"
           onClick={() => setOpen(false)}
         >
-          ×
+          <NavIcon name="close" />
         </button>
         <nav>
           <NavLink
@@ -81,7 +82,7 @@ export function Shell({
             end
             to="/"
           >
-            <span>⌂</span> Inicio
+            <NavIcon name="home" /><span className="nav-text">Inicio</span>
           </NavLink>
           <NavLink
             className={({ isActive }) =>
@@ -89,7 +90,7 @@ export function Shell({
             }
             to="/drive"
           >
-            <span>▣</span> Mi Drive
+            <NavIcon name="drive" /><span className="nav-text">Mi Drive</span>
           </NavLink>
           <NavLink
             className={({ isActive }) =>
@@ -97,7 +98,7 @@ export function Shell({
             }
             to="/search"
           >
-            <span>⌕</span> Buscar
+            <NavIcon name="search" /><span className="nav-text">Buscar</span>
           </NavLink>
           <NavLink
             className={({ isActive }) =>
@@ -105,7 +106,7 @@ export function Shell({
             }
             to="/favorites"
           >
-            <span>★</span> Favoritos
+            <NavIcon name="favorites" /><span className="nav-text">Favoritos</span>
           </NavLink>
           <NavLink
             className={({ isActive }) =>
@@ -113,7 +114,7 @@ export function Shell({
             }
             to="/trash"
           >
-            <span>▤</span> Papelera
+            <NavIcon name="trash" /><span className="nav-text">Papelera</span>
           </NavLink>
           <p className="nav-caption">Ubicaciones vinculadas</p>
           {sources.map((source) => (
@@ -124,10 +125,9 @@ export function Shell({
               }
               to={`/sources/${source.id}/`}
             >
-              <span
-                className={`source-dot ${source.available ? "" : "offline"}`}
-              />
-              {source.name}
+              <NavIcon name="source" />
+              <span className="nav-text" title={source.name}>{source.name}</span>
+              <span className={`source-dot ${source.available ? "" : "offline"}`} aria-hidden="true" />
               {!source.available && (
                 <span className="sr-only">(no disponible)</span>
               )}
@@ -139,11 +139,13 @@ export function Shell({
             </p>
           )}
         </nav>
-        <div className="sidebar-bottom">
-          <span className="status-dot" />
-          Servidor local
-          <br />
-          <small>Archivos en tu propia PC</small>
+        <div className="sidebar-account">
+          <div className="account-line">
+            <NavIcon name="user" />
+            <span className="account-name" title={username}>{username}</span>
+            <button className="logout-button" type="button" onClick={onLogout}>Salir</button>
+          </div>
+          {logoutError && <p className="sidebar-logout-error" role="alert">{logoutError}</p>}
         </div>
       </aside>
       <div className="workspace" inert={open}>
@@ -157,23 +159,13 @@ export function Shell({
             aria-expanded={open}
             onClick={() => setOpen(true)}
           >
-            ☰
+            <NavIcon name="menu" />
           </button>
           <Link className="mobile-brand" to="/">
             NidoLAN
           </Link>
-          <div className="topbar-spacer" />
-          <span className="user-label">{username}</span>
-          <button className="button subtle" type="button" onClick={onLogout}>
-            Salir
-          </button>
         </header>
         <main className="content" id="main-content">
-          {logoutError && (
-            <p className="notice error" role="alert">
-              {logoutError}
-            </p>
-          )}
           {children}
         </main>
       </div>

@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "../api/client";
 import type { Session } from "../api/types";
+import femaleIcon from "../assets/nidolan-female-icon.png";
 
 export function LoginPage({
   onLogin,
@@ -31,12 +32,13 @@ export function LoginPage({
   return (
     <main className="login-page">
       <section className="login-panel">
-        <div className="brand">
+        <h1 className="brand login-brand">
           <img className="brand-mark" src="/nidolan-icon.png" alt="" />
           <span>NidoLAN</span>
-        </div>
-        <h1>Tus archivos, en tu casa.</h1>
-        <p>Ingresá para abrir tu espacio en la red local.</p>
+          <img className="brand-mark female-mark" src={femaleIcon} alt="" />
+        </h1>
+        <h2 className="login-tagline">Tus archivos, en tu casa.</h2>
+        <p className="login-intro">Ingresá para abrir tu espacio en la red local.</p>
         {error && (
           <p className="notice error" role="alert">
             {error}

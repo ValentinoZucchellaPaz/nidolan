@@ -22,9 +22,8 @@ export function FavoritesPage() {
   }, []);
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading simple-heading">
         <div>
-          <p className="eyebrow">Acceso rápido</p>
           <h1>Favoritos</h1>
           <p>Archivos y carpetas que marcaste para encontrarlos rápido.</p>
         </div>
@@ -41,8 +40,7 @@ export function FavoritesPage() {
       ) : (
         !error && (
           <p className="empty">
-            Todavía no tenés favoritos. Usá el menú ··· de un elemento para
-            marcarlo.
+            Todavía no tenés favoritos. Usá el menú de tres puntos de un elemento para marcarlo.
           </p>
         )
       )}

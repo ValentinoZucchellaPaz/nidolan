@@ -35,9 +35,8 @@ export function TrashPage() {
   }
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading simple-heading">
         <div>
-          <p className="eyebrow">Elementos recuperables</p>
           <h1>Papelera</h1>
           <p>
             Los elementos se conservan hasta que los restaures o los elimines

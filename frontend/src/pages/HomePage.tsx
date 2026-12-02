@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Entry, Source } from "../api/types";
 import { EntryList } from "../components/EntryList";
+import { NavIcon } from "../components/NavIcon";
 
 export function HomePage() {
   const [sources, setSources] = useState<Source[]>([]);
@@ -27,15 +28,11 @@ export function HomePage() {
   }, []);
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading simple-heading">
         <div>
-          <p className="eyebrow">Tu espacio</p>
           <h1>Inicio</h1>
           <p>Elegí una ubicación o retomá un archivo reciente.</p>
         </div>
-        <Link className="button primary" to="/drive">
-          Abrir Mi Drive
-        </Link>
       </div>
       {error && (
         <p className="notice error" role="alert">
@@ -46,9 +43,8 @@ export function HomePage() {
         <h2>Ubicaciones</h2>
         <div className="location-grid">
           <Link className="location-card" to="/drive">
-            <span className="location-symbol">▣</span>
-            <strong>Mi Drive</strong>
-            <small>Archivos y carpetas que guardaste acá</small>
+            <span className="location-card-heading"><NavIcon name="drive" /><strong>Mi Drive</strong></span>
+            <small>Tus archivos y carpetas</small>
           </Link>
           {sources.map((source) => (
             <Link
@@ -56,8 +52,7 @@ export function HomePage() {
               to={`/sources/${source.id}/`}
               key={source.id}
             >
-              <span className="location-symbol">⌁</span>
-              <strong>{source.name}</strong>
+              <span className="location-card-heading"><NavIcon name="source" /><strong>{source.name}</strong></span>
               <small>
                 {source.available
                   ? "Carpeta vinculada · solo lectura"
@@ -68,10 +63,7 @@ export function HomePage() {
         </div>
       </section>
       <section className="home-section">
-        <div className="section-title">
-          <h2>Recientes</h2>
-          <Link to="/drive">Ver Mi Drive</Link>
-        </div>
+        <h2>Recientes</h2>
         {loading ? (
           <p role="status">Cargando recientes…</p>
         ) : recent.length ? (

@@ -60,6 +60,11 @@ export function EntryList({
             onDragOver={moveDrag && entry.kind === "folder" && entry.id ? (event) => moveDrag.over(entry.id!, event) : undefined}
             onDragLeave={moveDrag && entry.kind === "folder" ? moveDrag.leave : undefined}
             onDrop={moveDrag && entry.kind === "folder" && entry.id ? (event) => moveDrag.drop(entry.id!, event) : undefined}
+            onContextMenu={onAction ? (event) => {
+              event.preventDefault();
+              const button = event.currentTarget.querySelector<HTMLButtonElement>(".row-menu");
+              if (button?.getAttribute("aria-expanded") !== "true") button?.click();
+            } : undefined}
           >
             <Link
               className="row-link"

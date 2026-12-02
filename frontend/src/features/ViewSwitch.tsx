@@ -48,9 +48,6 @@ export function ViewSwitch({
           onClick={() => onChange(option)}
         >
           <ViewIcon view={option} />
-          {/* <span className="view-label">
-            {option === "list" ? "Lista" : "Cuadrícula"}
-          </span> */}
         </button>
       ))}
     </div>

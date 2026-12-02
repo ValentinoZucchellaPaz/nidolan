@@ -26,7 +26,13 @@ export function EntryMenu({ entry, onAction, grid = false, buttonRef }: { entry:
   }
   function act(action: EntryAction) { popover.current?.hidePopover(); onAction(entry, action) }
   return <>
-    <button ref={button} type="button" className={`row-menu ${grid ? 'grid-menu' : ''}`} aria-label={`Acciones de ${entry.name}`} aria-expanded={open} aria-controls={id} onClick={toggle}>{grid ? '⋮' : '···'}</button>
+    <button ref={button} type="button" className={`row-menu ${grid ? 'grid-menu' : ''}`} aria-label={`Acciones de ${entry.name}`} aria-expanded={open} aria-controls={id} onClick={toggle}>
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <circle cx="8" cy="3" r="1.35" />
+        <circle cx="8" cy="8" r="1.35" />
+        <circle cx="8" cy="13" r="1.35" />
+      </svg>
+    </button>
     <div ref={popover} id={id} popover="auto" className="entry-menu" onToggle={event => setOpen(event.currentTarget.matches(':popover-open'))}>
       <button onClick={() => act('favorite')}>{entry.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}</button>
       <button onClick={() => act('rename')}>Renombrar</button>

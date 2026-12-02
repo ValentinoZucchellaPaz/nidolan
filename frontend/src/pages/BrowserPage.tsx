@@ -21,6 +21,7 @@ import {
   type SortField,
 } from "../features/browserSort";
 import { ViewSwitch, type BrowserView } from "../features/ViewSwitch";
+import { SortMenu } from "../features/SortMenu";
 
 function sourceUrl(id: string, path: string) {
   return `/sources/${encodeURIComponent(id)}/${path.split("/").filter(Boolean).map(encodeURIComponent).join("/")}`;
@@ -226,9 +227,6 @@ export function BrowserPage({
         : defaultOrder(field),
     );
   }
-  function chooseGridOrder(field: SortField) {
-    setOrder(defaultOrder(field));
-  }
   function changeView(next: BrowserView) {
     if (next === "grid") setOrder((current) => defaultOrder(current.field));
     onViewChange(next);
@@ -317,51 +315,46 @@ export function BrowserPage({
         </div>
       )}
       {shownCrumbs && (
-        <nav className="breadcrumbs" aria-label="Ruta">
-          <Link className="back-link" to={parentUrl}>
-            ← Volver
-          </Link>
-          {shownCrumbs.map((item) =>
-            item ? (
-              <span
-                key={item.url}
-                className={dropTarget === (item.id ?? "root") && draggingFileId ? "move-target" : undefined}
-                onDragEnter={managed ? (event) => overMoveTarget(item.id, event) : undefined}
-                onDragOver={managed ? (event) => overMoveTarget(item.id, event) : undefined}
-                onDragLeave={managed ? leaveMoveTarget : undefined}
-                onDrop={managed ? (event) => dropFileOn(item.id, event) : undefined}
-              >
-                <span aria-hidden="true"> / </span>
-                <Link
-                  to={item.url}
-                  title={item.name}
-                  aria-current={
-                    item.url === crumbs?.at(-1)?.url ? "page" : undefined
-                  }
+        <div className={`browser-location-bar ${crumbs && crumbs.length > 1 ? "nested" : ""}`}>
+          <nav className="breadcrumbs" aria-label="Ruta">
+            <Link className="back-link" to={parentUrl}>
+              ← Volver
+            </Link>
+            {shownCrumbs.map((item) =>
+              item ? (
+                <span
+                  key={item.url}
+                  className={dropTarget === (item.id ?? "root") && draggingFileId ? "move-target" : undefined}
+                  onDragEnter={managed ? (event) => overMoveTarget(item.id, event) : undefined}
+                  onDragOver={managed ? (event) => overMoveTarget(item.id, event) : undefined}
+                  onDragLeave={managed ? leaveMoveTarget : undefined}
+                  onDrop={managed ? (event) => dropFileOn(item.id, event) : undefined}
                 >
-                  {item.name}
-                </Link>
-              </span>
-            ) : (
-              <span
-                className="crumb-ellipsis"
-                key="ellipsis"
-                aria-hidden="true"
-              >
-                / …
-              </span>
-            ),
-          )}
-        </nav>
-      )}
-      <div className="page-heading browser-heading">
-        <div>
-          {!managed && (
-            <p className="eyebrow">Ubicación vinculada · solo lectura</p>
-          )}
-          <h1>{title}</h1>
+                  <span aria-hidden="true"> / </span>
+                  <Link
+                    to={item.url}
+                    title={item.name}
+                    aria-current={
+                      item.url === crumbs?.at(-1)?.url ? "page" : undefined
+                    }
+                  >
+                    {item.name}
+                  </Link>
+                </span>
+              ) : (
+                <span
+                  className="crumb-ellipsis"
+                  key="ellipsis"
+                  aria-hidden="true"
+                >
+                  / …
+                </span>
+              ),
+            )}
+          </nav>
+          <ViewSwitch view={view} onChange={changeView} />
         </div>
-      </div>
+      )}
       {error && (
         <p className="empty warning" role="alert">
           <strong>No se pudo abrir la carpeta</strong>
@@ -388,10 +381,10 @@ export function BrowserPage({
           {moveMessage && <p className={moveMessage.error ? "notice error" : "upload-result"} role={moveMessage.error ? "alert" : "status"}>{moveMessage.text}</p>}
           <div className="browser-toolbar">
             <label className="search-label">
-              <span className="sr-only">Buscar en esta carpeta</span>
+              <span className="sr-only">Buscar en {title}</span>
               <input
                 type="search"
-                placeholder="Buscar en esta carpeta"
+                placeholder={`Buscar en ${title}`}
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
               />
@@ -413,37 +406,11 @@ export function BrowserPage({
               </div>
             )}
           </div>
-          <div className="browser-options">
-            <div className="sort-controls">
-              <label className="sort-label">
-                Ordenar por{" "}
-                <select
-                  value={order.field}
-                  onChange={(event) =>
-                    chooseGridOrder(event.target.value as SortField)
-                  }
-                >
-                  <option value="name">Nombre</option>
-                  <option value="date">Más reciente</option>
-                </select>
-              </label>
-              <button
-                className="sort-direction"
-                type="button"
-                aria-label={
-                  order.direction === "asc"
-                    ? "Cambiar a descendente"
-                    : "Cambiar a ascendente"
-                }
-                onClick={() => chooseColumn(order.field)}
-              >
-                {order.direction === "asc" ? "↑" : "↓"}
-              </button>
-            </div>
-            <ViewSwitch view={view} onChange={changeView} />
-          </div>
-          {view === "list" && (
-            <div className="column-labels">
+          <div className={`browser-collection-header ${view}`}>
+            {view === "grid" ? (
+              <SortMenu order={order} onChange={setOrder} />
+            ) : (
+              <div className="column-labels">
               <button
                 type="button"
                 className={`sort-heading ${order.field === "name" ? "active" : ""}`}
@@ -471,8 +438,9 @@ export function BrowserPage({
                   </span>
                 )}
               </button>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
           <EntryList
             entries={visible}
             view={view}

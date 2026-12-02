@@ -48,15 +48,17 @@ export function PreviewPage() {
     : `/sources/${encodeURIComponent(sourceId ?? "")}/${parent}`;
   return (
     <>
-      <nav className="breadcrumbs preview-breadcrumbs" aria-label="Ruta">
-        <Link className="back-link" to={back}>
-          ← Volver
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page" title={entry?.name}>
-          {entry?.name ?? "Archivo"}
-        </span>
-      </nav>
+      <div className="browser-location-bar preview-location-bar">
+        <nav className="breadcrumbs preview-breadcrumbs" aria-label="Ruta">
+          <Link className="back-link" to={back}>
+            ← Volver
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" title={entry?.name}>
+            {entry?.name ?? "Archivo"}
+          </span>
+        </nav>
+      </div>
       {loading && <p role="status">Abriendo archivo…</p>}
       {error && (
         <p className="notice error" role="alert">
@@ -65,27 +67,24 @@ export function PreviewPage() {
       )}
       {entry && (
         <>
-          <div className="page-heading preview-heading">
-            <div>
-              <p className="eyebrow">Archivo</p>
-              <h1>{entry.name}</h1>
-              <p>{entry.location}</p>
-            </div>
-          </div>
-          <div className="preview-actions">
-            {canPreview(entry) && (
-              <a
-                className="button subtle"
-                href={fileUrl(entry, "content")}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Abrir en otra pestaña
+          <div className="preview-header">
+            <h1>{entry.name}</h1>
+            <p>Archivo · {entry.location}</p>
+            <div className="preview-actions">
+              {canPreview(entry) && (
+                <a
+                  className="button subtle"
+                  href={fileUrl(entry, "content")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir en otra pestaña
+                </a>
+              )}
+              <a className="button primary" href={fileUrl(entry, "download")}>
+                ↓ Descargar
               </a>
-            )}
-            <a className="button primary" href={fileUrl(entry, "download")}>
-              ↓ Descargar
-            </a>
+            </div>
           </div>
           <section
             className="preview-panel"
