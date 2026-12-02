@@ -35,7 +35,7 @@ Una sola persona entra con el usuario y contraseña de `.env`. Todas las rutas `
 - Mi Drive admite carpetas anidadas, renombrar, mover, favoritos, etiquetas, papelera, restauración y borrado definitivo manual. Un conflicto de nombre entre hermanos responde 409; mover una carpeta dentro de sí misma responde 400.
 - Las ubicaciones vinculadas se montan `:ro`, no se copian ni se envían a la papelera. Se validan las rutas resueltas y se bloquean enlaces simbólicos que salen de la raíz. Una ubicación desconectada muestra una pantalla explicativa en su raíz.
 - Al abrir un archivo se muestra su página de detalles. GIF, JPEG, PNG, WebP y PDF se ven en línea y pueden abrirse en otra pestaña; los demás ofrecen una descarga explícita. La búsqueda exige dos caracteres, devuelve hasta 100 resultados y limita el recorrido de cada ubicación a 20.000 entradas.
-- El frontend mantiene lista/cuadrícula, filtro de carpeta, orden, subidas con progreso, arrastre de archivos sobre Mi Drive, miniaturas, menú de acciones, confirmaciones propias y navegación desde PC o celular. La barra lateral de escritorio puede plegarse y recuerda esa preferencia.
+- El frontend recuerda la vista lista/cuadrícula al navegar. Ordena localmente por nombre o fecha sin repetir la consulta; en lista se usan las columnas y en cuadrícula el selector. Mantiene filtro de carpeta, subidas con progreso, arrastre de archivos sobre Mi Drive, miniaturas, menú de acciones, confirmaciones propias y navegación desde PC o celular. La barra lateral queda fija en escritorio y se abre sobre el contenido en móvil.
 - No se implementan usuarios adicionales, compartidos, sincronización, acceso público por Internet ni vídeo en línea.
 
 ## Verificación

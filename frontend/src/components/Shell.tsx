@@ -18,11 +18,6 @@ export function Shell({
   const [sources, setSources] = useState<Source[]>([]);
   const [sourcesError, setSourcesError] = useState(false);
   const [open, setOpen] = useState(false);
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 1020px)').matches);
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('nidolan-sidebar-collapsed') === '1'; }
-    catch { return false; }
-  });
   const brand = useRef<HTMLAnchorElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -34,20 +29,20 @@ export function Shell({
   }, []);
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
-    try { localStorage.setItem('nidolan-sidebar-collapsed', collapsed ? '1' : '0'); }
-    catch { /* Preferencia opcional si el navegador bloquea almacenamiento. */ }
-  }, [collapsed]);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 1020px)');
-    const update = () => { setMobile(media.matches); if (!media.matches) setOpen(false); };
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+    const media = window.matchMedia("(max-width: 1020px)");
+    const update = () => {
+      if (!media.matches) setOpen(false);
+    };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
   useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
   }, [open]);
   useEffect(() => {
     if (open) brand.current?.focus();
@@ -55,7 +50,7 @@ export function Shell({
     wasOpen.current = open;
   }, [open]);
   return (
-    <div className={`app-shell ${collapsed ? 'collapsed' : ''}`}>
+    <div className="app-shell">
       <aside
         className={`sidebar ${open ? "open" : ""}`}
         id="sidebar"
@@ -70,7 +65,14 @@ export function Shell({
           />
           <span>NidoLAN</span>
         </Link>
-        <button className="icon-button sidebar-close" type="button" aria-label="Cerrar navegación" onClick={() => setOpen(false)}>×</button>
+        <button
+          className="icon-button sidebar-close"
+          type="button"
+          aria-label="Cerrar navegación"
+          onClick={() => setOpen(false)}
+        >
+          ×
+        </button>
         <nav>
           <NavLink
             className={({ isActive }) =>
@@ -131,7 +133,11 @@ export function Shell({
               )}
             </NavLink>
           ))}
-          {sourcesError && <p className="nav-caption" role="alert">No se pudieron cargar las ubicaciones.</p>}
+          {sourcesError && (
+            <p className="nav-caption" role="alert">
+              No se pudieron cargar las ubicaciones.
+            </p>
+          )}
         </nav>
         <div className="sidebar-bottom">
           <span className="status-dot" />
@@ -146,10 +152,10 @@ export function Shell({
             ref={menuButton}
             className="icon-button menu-toggle"
             type="button"
-            aria-label={mobile ? 'Abrir navegación' : collapsed ? 'Mostrar navegación' : 'Ocultar navegación'}
+            aria-label="Abrir navegación"
             aria-controls="sidebar"
-            aria-expanded={mobile ? open : !collapsed}
-            onClick={() => { if (mobile) setOpen(true); else setCollapsed(value => !value); }}
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
           >
             ☰
           </button>
@@ -163,7 +169,11 @@ export function Shell({
           </button>
         </header>
         <main className="content" id="main-content">
-          {logoutError && <p className="notice error" role="alert">{logoutError}</p>}
+          {logoutError && (
+            <p className="notice error" role="alert">
+              {logoutError}
+            </p>
+          )}
           {children}
         </main>
       </div>

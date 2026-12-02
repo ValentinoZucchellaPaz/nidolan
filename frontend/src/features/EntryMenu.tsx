@@ -1,13 +1,14 @@
 /** Acciones breves de Mi Drive; Popover cierra con Escape o clic exterior. */
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import type { Entry } from '../api/types'
 import { fileUrl } from '../api/client'
 
 export type EntryAction = 'favorite' | 'rename' | 'tags' | 'move' | 'trash'
 
-export function EntryMenu({ entry, onAction, grid = false }: { entry: Entry; onAction: (entry: Entry, action: EntryAction) => void; grid?: boolean }) {
+export function EntryMenu({ entry, onAction, grid = false, buttonRef }: { entry: Entry; onAction: (entry: Entry, action: EntryAction) => void; grid?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> }) {
   const id = useId()
-  const button = useRef<HTMLButtonElement>(null)
+  const ownButton = useRef<HTMLButtonElement>(null)
+  const button = buttonRef ?? ownButton
   const popover = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   function toggle() {
@@ -25,7 +26,7 @@ export function EntryMenu({ entry, onAction, grid = false }: { entry: Entry; onA
   }
   function act(action: EntryAction) { popover.current?.hidePopover(); onAction(entry, action) }
   return <>
-    <button ref={button} type="button" className={`row-menu ${grid ? 'grid-menu' : ''}`} aria-label={`Acciones de ${entry.name}`} aria-expanded={open} aria-controls={id} onClick={toggle}>···</button>
+    <button ref={button} type="button" className={`row-menu ${grid ? 'grid-menu' : ''}`} aria-label={`Acciones de ${entry.name}`} aria-expanded={open} aria-controls={id} onClick={toggle}>{grid ? '⋮' : '···'}</button>
     <div ref={popover} id={id} popover="auto" className="entry-menu" onToggle={event => setOpen(event.currentTarget.matches(':popover-open'))}>
       <button onClick={() => act('favorite')}>{entry.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}</button>
       <button onClick={() => act('rename')}>Renombrar</button>

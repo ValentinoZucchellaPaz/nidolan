@@ -54,14 +54,12 @@
   .view-switch { grid-column: 2; grid-row: 2; }
 }
 
-/* La navegación de escritorio se puede plegar y conserva el espacio de trabajo. */
-.menu-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; }
+/* En escritorio la navegación queda fija; en móvil se abre sobre el contenido. */
+.menu-toggle { align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; }
 .menu-toggle:hover { background: #203653; }
-@media (min-width: 1021px) {
-  .app-shell.collapsed { grid-template-columns: minmax(0, 1fr); }
-  .app-shell.collapsed .sidebar { display: none; }
-  .app-shell.collapsed .mobile-brand { display: block; font-weight: 750; }
-}
+.topbar { height: 60px; }
+.content { padding-top: 24px; }
+.breadcrumbs { margin-bottom: 14px; }
 
 /* Acciones principales juntas; orden y vista quedan en una línea secundaria. */
 .browser-page { min-height: calc(100vh - 150px); }
@@ -69,11 +67,22 @@
 .browser-heading h1 { margin-bottom: 0; overflow-wrap: anywhere; }
 .browser-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .browser-toolbar .search-label { flex: 1; min-width: 180px; max-width: none; }
+.browser-toolbar .search-label input { height: 36px; padding: 6px 11px; }
 .browser-actions { display: flex; gap: 8px; }
-.browser-options { display: flex; align-items: center; gap: 14px; min-height: 52px; margin-bottom: 7px; border-bottom: 1px solid #31425e; }
-.browser-options .entry-count { margin-right: auto; color: #91a8c8; font-size: .83rem; }
-.browser-options .sort-label { white-space: nowrap; }
+.browser-options { display: flex; align-items: center; gap: 14px; min-height: 52px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #31425e; }
+.browser-options .sort-label { position: relative; white-space: nowrap; }
+.browser-options .sort-label::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #a8bad4; border-bottom: 1.5px solid #a8bad4; transform: translateY(-65%) rotate(45deg); pointer-events: none; }
+.sort-controls { display: flex; align-items: center; gap: 6px; margin-right: auto; }
+.browser-options .sort-label select { height: 36px; padding: 6px 32px 6px 10px; appearance: none; }
+.sort-direction { width: 36px; height: 36px; border: 1px solid #344a69; border-radius: 8px; background: #1b2b46; color: #e2ebf8; }
+.view-switch { display: inline-flex; gap: 0; height: 36px; border: 1px solid #344a69; border-radius: 8px; overflow: hidden; }
+.view-switch .button { min-height: 34px; height: 34px; padding: 6px 10px; border: 0; border-radius: 0; }
+.view-switch .button + .button { border-left: 1px solid #344a69; }
+.view-switch .button.current { background: #2b4a61; color: #bdffdf; }
+.view-icon { width: 16px; height: 16px; flex: none; }
 .column-labels { border-bottom: 0; padding-top: 8px; }
+.sort-heading { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: left; }
+.sort-heading:hover, .sort-heading.active { color: #c6f4e1; }
 .page-drop-indicator { position: fixed; inset: 18px; z-index: 30; display: grid; place-items: center; padding: 20px; border: 2px dashed #a8ebd0; border-radius: 18px; background: #0d2835ed; color: #e8fff5; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 700; text-align: center; pointer-events: none; }
 
 #upload-dialog { width: min(500px, calc(100vw - 28px)); }
@@ -103,10 +112,17 @@
 
 /* Controles más livianos y consistentes en toda la app. */
 .button { min-height: 36px; padding: 8px 12px; border-radius: 8px; font-size: .88rem; font-weight: 650; line-height: 1.2; }
-.view-switch .button { min-height: 34px; padding: 7px 10px; }
 .row-menu { width: 34px; height: 34px; font-size: 1.1rem; }
+.grid-menu { top: 138px; right: 7px; transform: none; width: 30px; height: 30px; background: transparent; font-size: 1.35rem; letter-spacing: 0; }
+.grid-menu:hover, .grid-menu:focus-visible, .grid-menu[aria-expanded="true"] { background: #365478; }
+.moving-file { opacity: .48; }
+.file-row.move-target, .grid-card.move-target { background: #224538; outline: 2px solid #a8ebd0; outline-offset: -2px; }
+.breadcrumbs > span.move-target > a { border-radius: 5px; background: #224538; outline: 2px solid #a8ebd0; }
+.browser-page .breadcrumbs > span { min-height: 32px; }
+.file-row[draggable="true"] .row-link, .grid-card[draggable="true"] .grid-card-link { cursor: grab; }
 @media (max-width: 1020px) {
-  .app-shell.collapsed .sidebar { display: flex; }
+  .menu-toggle { display: inline-flex; }
+  .content { padding-top: 18px; }
   .browser-toolbar { display: grid; gap: 10px; }
   .browser-toolbar .search-label { width: 100%; }
   .browser-actions { width: 100%; }
@@ -114,8 +130,8 @@
   .browser-options { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
-  .browser-options .entry-count { flex-basis: 100%; }
-  .browser-options .sort-label { margin-right: auto; }
+  .view-switch .button { width: 38px; padding: 6px; }
+  .view-switch .view-label { display: none; }
   .browser-actions .button { min-width: 0; padding-inline: 9px; font-size: .85rem; }
   .preview-actions .button { width: 100%; }
 }
