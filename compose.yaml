@@ -5,8 +5,6 @@ services:
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
-      # DATA_DIR/STATE_DIR from .env name host paths for bind mounts below.
-      # The application must instead use the container mount targets.
       DATA_DIR: /data
       STATE_DIR: /var/lib/selfdrive
       LIBRARY_DIR: /library

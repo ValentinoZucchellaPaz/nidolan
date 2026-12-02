@@ -1,0 +1,121 @@
+.grid-icon .file-icon{width:42px;height:42px}
+.notice.error{margin:16px 0}
+.upload-status{max-width:38rem;line-height:1.5}
+.breadcrumbs>span{display:inline-flex;align-items:center;gap:6px}
+.breadcrumbs>span>a[aria-current="page"]{color:#eef4ff}
+.trash-row .button{cursor:pointer}
+.sidebar .source-dot{display:inline-block}
+.row-link:focus-visible,.grid-card-link:focus-visible{outline-offset:-3px}
+
+/* Lista: nombre y etiquetas juntos; datos breves bajo el nombre en móvil. */
+.content { max-width: 1120px; }
+.page-heading { margin-bottom: 26px; }
+.column-labels, .row-link { grid-template-columns: minmax(0, 1fr) 100px 110px 18px; gap: 14px; }
+.row-link { padding-right: 56px; }
+.entry-main { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-left: 42px; gap: 3px; }
+.entry-main .entry-name { display: block; max-width: 100%; padding-left: 0; }
+.entry-main .tag-list { margin-left: 0; }
+.entry-mobile-meta { display: none; color: #9db1cd; font-size: .78rem; }
+.row-chevron { display: none; }
+
+/* Popover nativo: queda sobre la lista y se cierra al pulsar fuera. */
+.entry-menu[popover] { position: fixed; inset: auto; margin: 0; width: 210px; padding: 6px; border: 1px solid #455c7d; border-radius: 10px; background: #172742; color: #eef4ff; box-shadow: 0 16px 45px #0009; }
+.entry-menu button, .entry-menu a { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; font-size: .87rem; }
+.entry-menu button:hover, .entry-menu a:hover, .entry-menu button:focus-visible, .entry-menu a:focus-visible { background: #263c5c; }
+.entry-menu .menu-danger { color: #ffb8c5; }
+.row-menu { letter-spacing: .08em; }
+
+.preview-unavailable { padding: 30px; text-align: center; }
+.preview-unavailable strong { font-size: 1.12rem; }
+.preview-unavailable p { color: #a8bad4; }
+.file-details { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 18px 0; color: #c7d5e8; }
+.file-details div { min-width: 130px; }
+.file-details dt { color: #8fa4c2; font-size: .76rem; }
+.file-details dd { margin: 4px 0 0; }
+.dialog-subject { overflow-wrap: anywhere; }
+.sidebar-close { display: none; }
+
+@media (max-width: 1020px) {
+  .sidebar:not(.open) { visibility: hidden; }
+  .sidebar-close { display: block; position: absolute; top: 24px; right: 12px; font-size: 1.6rem; line-height: 1; }
+  .list-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .list-tools .search-label { grid-column: 1 / -1; }
+  .view-switch { width: auto; }
+  .row-link { grid-template-columns: minmax(0, 1fr); min-height: 66px; padding: 10px 52px 10px 13px; }
+  .entry-main { padding-left: 40px; }
+  .row-link .entry-size, .row-link .entry-date { display: none; }
+  .entry-mobile-meta { display: block; }
+  .trash-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 480px) {
+  .view-switch { width: auto; }
+  .view-switch .button { flex: none; }
+  .sort-label { grid-column: 1; grid-row: 2; }
+  .view-switch { grid-column: 2; grid-row: 2; }
+}
+
+/* La navegación de escritorio se puede plegar y conserva el espacio de trabajo. */
+.menu-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; }
+.menu-toggle:hover { background: #203653; }
+@media (min-width: 1021px) {
+  .app-shell.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .app-shell.collapsed .sidebar { display: none; }
+  .app-shell.collapsed .mobile-brand { display: block; font-weight: 750; }
+}
+
+/* Acciones principales juntas; orden y vista quedan en una línea secundaria. */
+.browser-page { min-height: calc(100vh - 150px); }
+.browser-heading { margin-bottom: 18px; }
+.browser-heading h1 { margin-bottom: 0; overflow-wrap: anywhere; }
+.browser-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.browser-toolbar .search-label { flex: 1; min-width: 180px; max-width: none; }
+.browser-actions { display: flex; gap: 8px; }
+.browser-options { display: flex; align-items: center; gap: 14px; min-height: 52px; margin-bottom: 7px; border-bottom: 1px solid #31425e; }
+.browser-options .entry-count { margin-right: auto; color: #91a8c8; font-size: .83rem; }
+.browser-options .sort-label { white-space: nowrap; }
+.column-labels { border-bottom: 0; padding-top: 8px; }
+.page-drop-indicator { position: fixed; inset: 18px; z-index: 30; display: grid; place-items: center; padding: 20px; border: 2px dashed #a8ebd0; border-radius: 18px; background: #0d2835ed; color: #e8fff5; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 700; text-align: center; pointer-events: none; }
+
+#upload-dialog { width: min(500px, calc(100vw - 28px)); }
+.upload-picker { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 180px; margin-top: 20px; padding: 24px; border: 1px dashed #6382a8; border-radius: 12px; background: #11213b; text-align: center; }
+.upload-picker.dragging { border-color: #a8ebd0; background: #18364a; }
+.upload-picker span { color: #a9bdd7; font-size: .9rem; }
+.upload-picker .button { margin-top: 8px; }
+.selected-files { margin: 15px 0; overflow-wrap: anywhere; color: #e2ebf8; }
+
+/* Las rutas conservan el inicio y el final; cada nombre largo muestra puntos suspensivos. */
+.breadcrumbs { min-width: 0; gap: 6px; overflow: hidden; }
+.breadcrumbs .back-link { flex: none; margin-right: 4px; }
+.breadcrumbs > span { min-width: 0; max-width: min(180px, 28vw); flex: 0 1 auto; }
+.breadcrumbs > span:first-of-type { flex: none; }
+.breadcrumbs > span:last-child { max-width: none; flex: 1 1 auto; }
+.breadcrumbs > span > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breadcrumbs .crumb-ellipsis { flex: none; }
+.preview-breadcrumbs > span[aria-hidden="true"] { flex: none; }
+.preview-breadcrumbs > span[aria-current="page"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Las acciones de vista previa siempre quedan debajo del nombre. */
+.preview-heading { align-items: flex-start; margin-bottom: 10px; }
+.preview-heading > div { min-width: 0; }
+.preview-heading h1 { max-width: 100%; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.18; overflow-wrap: anywhere; word-break: break-word; }
+.preview-heading p { overflow-wrap: anywhere; }
+.preview-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+
+/* Controles más livianos y consistentes en toda la app. */
+.button { min-height: 36px; padding: 8px 12px; border-radius: 8px; font-size: .88rem; font-weight: 650; line-height: 1.2; }
+.view-switch .button { min-height: 34px; padding: 7px 10px; }
+.row-menu { width: 34px; height: 34px; font-size: 1.1rem; }
+@media (max-width: 1020px) {
+  .app-shell.collapsed .sidebar { display: flex; }
+  .browser-toolbar { display: grid; gap: 10px; }
+  .browser-toolbar .search-label { width: 100%; }
+  .browser-actions { width: 100%; }
+  .browser-actions .button { flex: 1; }
+  .browser-options { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .browser-options .entry-count { flex-basis: 100%; }
+  .browser-options .sort-label { margin-right: auto; }
+  .browser-actions .button { min-width: 0; padding-inline: 9px; font-size: .85rem; }
+  .preview-actions .button { width: 100%; }
+}

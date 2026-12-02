@@ -1,64 +1,43 @@
-# Mi Drive — especificación del explorador
+# NidoLAN v2 — contrato y alcance
 
-## Objetivo y alcance
+## Arquitectura
 
-Una persona administra archivos desde una PC servidora en la LAN y los abre desde navegador de escritorio o celular. Hay dos espacios: **Mi Drive**, gestionado por la app, y **ubicaciones vinculadas**, carpetas del host montadas en modo solo lectura. La app permite navegar, buscar dentro de la carpeta visible, ordenar, subir, descargar, crear carpetas, renombrar y mover elementos gestionados; también ofrece vista previa de imágenes/PDF, búsqueda global por nombre, cuadrícula, favoritos, etiquetas y papelera recuperable. No incluye compartir ni acceso desde Internet.
+- `frontend/`: SPA React + Vite. Las rutas de navegación son del cliente; pide datos a `/api`.
+- `backend/app/api/`: HTTP, sesión, validación y respuestas JSON.
+- `backend/app/services/`: operaciones de Mi Drive y lectura de ubicaciones vinculadas.
+- `backend/app/storage/`: SQLite para metadatos y archivos con nombres internos aleatorios en `DATA_DIR`.
+- Producción: FastAPI sirve `frontend/dist`; Docker compila React en una etapa Node y ejecuta solo Python.
 
-## Recorridos y navegación
+Una sola persona entra con el usuario y contraseña de `.env`. Todas las rutas `/api` requieren sesión salvo `POST /api/session`; las mutaciones autenticadas exigen `X-CSRF-Token`, obtenido de la respuesta de sesión. Los errores de aplicación devuelven JSON `{"detail":"..."}`.
 
-1. Después de entrar, Inicio muestra ubicaciones y archivos recientes. La barra lateral permite ir a Mi Drive o a cualquier ubicación vinculada.
-2. En una carpeta, las migas de pan y Volver permiten regresar; cada carpeta se abre desde toda su fila. En celular la barra lateral se abre desde el encabezado.
-3. En Mi Drive, Subir usa la carpeta actual como destino y admite selección múltiple o arrastrar archivos. + Carpeta crea una subcarpeta. El menú `···` permite marcar favoritos, editar etiquetas, renombrar, mover o enviar a la papelera; el destino se elige de las carpetas gestionadas o de la raíz.
-4. Un archivo se descarga desde toda la fila; imágenes y PDF también tienen vista previa autenticada. La búsqueda local filtra la carpeta visible y **Buscar** consulta nombres en Mi Drive y las ubicaciones vinculadas. La vista de cuadrícula muestra miniaturas de imágenes. El orden se elige entre nombre y fecha reciente.
-5. Una ubicación sin montar sigue visible e informa cómo recuperarla. No bloquea Mi Drive ni otras ubicaciones.
-6. La papelera permite restaurar elementos y vaciarla manualmente con confirmación. Al restaurar una carpeta se recuperan sus descendientes enviados junto con ella. No hay borrado automático.
+## API
 
-## Contrato HTTP y datos
+| Método | Ruta | Resultado |
+| --- | --- | --- |
+| `POST`, `GET`, `DELETE` | `/api/session` | Entrar, consultar sesión, salir |
+| `GET` | `/api/drive`, `/api/drive/{folder_id}` | Carpeta, migas de pan, destinos y entradas |
+| `GET` | `/api/recent` | Archivos recientes |
+| `POST` | `/api/folders` | Crear carpeta (`name`, `parent_id`) |
+| `POST` | `/api/files` | Subir varios campos `upload`, con `parent_id` opcional; informa éxitos y fallos |
+| `GET` | `/api/files/{id}` | Metadatos de archivo |
+| `GET` | `/api/files/{id}/download`, `/content` | Descarga o contenido en línea autenticado |
+| `PUT` | `/api/nodes/{id}/name`, `/parent`, `/favorite`, `/tags` | Editar nodo gestionado |
+| `GET` | `/api/favorites`, `/api/trash` | Favoritos y papelera |
+| `POST` | `/api/nodes/{id}/trash`, `/api/trash/{id}/restore` | Enviar a papelera y restaurar |
+| `DELETE` | `/api/trash/{id}`, `/api/trash` | Borrado definitivo individual o vaciado manual |
+| `GET` | `/api/search?q=...` | Búsqueda global por nombre |
+| `GET` | `/api/sources`, `/api/sources/{id}/entries?path=...` | Ubicaciones y contenido de una carpeta |
+| `GET` | `/api/sources/{id}/file?path=...` | Metadatos de archivo vinculado |
+| `GET` | `/api/sources/{id}/download?path=...`, `/content?path=...` | Descarga o contenido en línea vinculado |
 
-Todas las rutas siguientes requieren sesión, salvo login y los assets estáticos:
+## Reglas
 
-| Método y ruta | Comportamiento |
-| --- | --- |
-| `GET /` | Inicio y archivos recientes |
-| `GET /drive`, `GET /drive/{folder_id}` | Explorar raíz o carpeta gestionada; `?sort=name|date` |
-| `POST /folders` | Crear con campos `parent` y `name` |
-| `POST /files` | Subir `upload` a `parent` |
-| `POST /files/batch` | Subir varios campos `upload` a `parent` |
-| `POST /nodes/{id}/rename` | Renombrar con `name` |
-| `POST /nodes/{id}/move` | Mover con `destination` (vacío = raíz) |
-| `POST /nodes/{id}/favorite` | Alternar el estado de favorito |
-| `POST /nodes/{id}/tags` | Guardar etiquetas separadas por comas |
-| `GET /favorites` | Listar elementos favoritos |
-| `POST /nodes/{id}/trash` | Mover el elemento y sus descendientes activos a la papelera |
-| `GET /trash` | Listar elementos recuperables |
-| `POST /trash/{id}/restore` | Restaurar un elemento y su subárbol |
-| `POST /trash/{id}/delete` | Eliminar definitivamente un elemento de la papelera |
-| `POST /trash/empty` | Vaciar definitivamente la papelera |
-| `GET /files/{id}/download` | Descargar archivo gestionado |
-| `GET /files/{id}/preview` | Página de vista previa de imagen o PDF |
-| `GET /files/{id}/content` | Contenido multimedia autenticado en línea |
-| `GET /search?q=...` | Búsqueda global por nombre |
-| `GET /sources/{id}/{path}` | Explorar carpeta vinculada |
-| `GET /source-download/{id}/{path}` | Descargar archivo vinculado |
-| `GET /source-preview/{id}/{path}` | Vista previa de imagen o PDF vinculado |
-| `GET /source-content/{id}/{path}` | Contenido multimedia vinculado en línea |
+- Mi Drive admite carpetas anidadas, renombrar, mover, favoritos, etiquetas, papelera, restauración y borrado definitivo manual. Un conflicto de nombre entre hermanos responde 409; mover una carpeta dentro de sí misma responde 400.
+- Las ubicaciones vinculadas se montan `:ro`, no se copian ni se envían a la papelera. Se validan las rutas resueltas y se bloquean enlaces simbólicos que salen de la raíz. Una ubicación desconectada muestra una pantalla explicativa en su raíz.
+- Al abrir un archivo se muestra su página de detalles. GIF, JPEG, PNG, WebP y PDF se ven en línea y pueden abrirse en otra pestaña; los demás ofrecen una descarga explícita. La búsqueda exige dos caracteres, devuelve hasta 100 resultados y limita el recorrido de cada ubicación a 20.000 entradas.
+- El frontend mantiene lista/cuadrícula, filtro de carpeta, orden, subidas con progreso, arrastre de archivos sobre Mi Drive, miniaturas, menú de acciones, confirmaciones propias y navegación desde PC o celular. La barra lateral de escritorio puede plegarse y recuerda esa preferencia.
+- No se implementan usuarios adicionales, compartidos, sincronización, acceso público por Internet ni vídeo en línea.
 
-`/facultad` y `/facultad-descarga/...` redirigen a las rutas nuevas por compatibilidad. Los nodos gestionados residen en SQLite; los archivos físicos mantienen su nombre interno no predecible en `/data`. La migración `user_version=1` copia los registros de `files` a `nodes` sin mover blobs ni cambiar IDs; la versión 2 agrega `trashed_at` y la versión 3 agrega favoritos y etiquetas. La tabla anterior se conserva para facilitar inspección o recuperación, pero `nodes` pasa a ser la fuente activa.
+## Verificación
 
-Una configuración JSON registra `id`, nombre visible y ruta **interna** de cada ubicación. Docker monta la ruta del host en esa ruta interna con `:ro`. Los cambios de configuración requieren reinicio del contenedor. El servidor resuelve y valida cada ruta bajo la raíz correspondiente; un enlace simbólico que sale de ella no se lista ni se descarga.
-
-Los nombres vacíos, `.`/`..`, separadores y NUL son inválidos. Crear, mover o renombrar hacia un nombre existente entre hermanos devuelve conflicto 409. Mover una carpeta a sí misma o bajo una descendiente devuelve 400. Una carpeta inexistente devuelve 404; una fuente sin montar se presenta como desconectada.
-
-## Estados y criterios de aceptación
-
-- Login correcto/incorrecto y logout; todas las operaciones de contenido bloqueadas sin sesión.
-- Un archivo previo a la migración sigue en la raíz de Mi Drive, se descarga con el mismo contenido y la migración no duplica registros tras reiniciar.
-- Carpetas anidadas, renombre y movimiento funcionan; ciclos y conflictos se rechazan sin alterar datos.
-- Fuentes múltiples se navegan sin copiar archivos. Una fuente desconectada no rompe las demás; rutas `..` y symlinks externos no exponen archivos.
-- Escritorio y celular permiten llegar a cada ubicación, volver por la ruta, abrir carpetas y descargar pulsando toda la fila. El foco de teclado es visible y los controles tienen nombre accesible.
-- Subidas muestran progreso o un error comprensible. Los datos gestionados sobreviven al reinicio del contenedor.
-
-## Próximas funciones, por prioridad
-
-1. **Vídeo:** validar archivos grandes y solicitudes Range antes de habilitar reproducción en línea.
-2. **Compartidos:** necesitará definir usuarios, permisos y exposición segura antes de implementarse.
+Las pruebas funcionales cubren sesión/CSRF, operaciones gestionadas, subidas parciales, fuentes de solo lectura, rutas inválidas y fuente desconectada. El build de Vite comprueba TypeScript. La interfaz se verifica en navegador con el contenedor de prueba.

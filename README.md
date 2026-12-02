@@ -1,103 +1,72 @@
 # NidoLAN
 
-**Tus archivos, en tu casa.** NidoLAN es una pequeña nube personal para usar desde cualquier navegador de tu red local. Corre en una PC con Docker: podés guardar archivos en Mi Drive y navegar carpetas que ya existen en el equipo sin copiarlas.
+Nube personal para una sola persona en la red local. **Mi Drive** guarda archivos administrados por NidoLAN; las **ubicaciones vinculadas** muestran carpetas del host en solo lectura, sin copiarlas. Incluye carpetas, subidas múltiples, descargas, vista previa de imágenes y PDF, búsqueda por nombre, favoritos, etiquetas y papelera manual.
 
-Es un proyecto monousuario y en desarrollo. Sirve para aprender y experimentar con redes, almacenamiento y una aplicación web self hosted; no está preparado para exponerse directamente a Internet.
+## Estructura
 
-## Qué podés hacer
+```text
+frontend/          React, Vite y estilos
+  src/api/          cliente HTTP y tipos
+  src/components/   interfaz compartida
+  src/pages/        pantallas
+backend/           FastAPI
+  app/api/          rutas, sesión y contratos JSON
+  app/services/     reglas de Mi Drive, búsqueda y ubicaciones
+  app/storage/      SQLite y blobs gestionados
+  app/core/         configuración y errores
+tests/             pruebas funcionales de la API
+v1/                implementación anterior, solo como referencia
+```
 
-- Entrar con contraseña desde una PC o un celular de la misma LAN.
-- Crear carpetas, subir, renombrar, mover y descargar archivos en **Mi Drive**.
-- Vincular otras carpetas del host en **solo lectura**, por ejemplo apuntes o películas. Sus archivos permanecen en la ruta original.
-- Ver imágenes y PDF en línea, además de descargarlos.
-- Buscar por nombre en Mi Drive y en las ubicaciones vinculadas, y elegir lista o cuadrícula.
-- Subir varios archivos a la vez arrastrándolos, con progreso.
-- Marcar favoritos y organizar elementos con etiquetas.
-- Mover elementos a una papelera recuperable, restaurarlos o vaciarla manualmente.
-- Buscar dentro de la carpeta abierta y ordenar por nombre o fecha.
+React pide JSON a `/api` cuando necesita información o hace cambios. FastAPI entrega también el build estático de Vite en producción: **un solo contenedor y un solo puerto**. Node se usa para desarrollar y compilar el frontend; no queda como servidor de producción. El contrato de rutas está en [docs/SPEC.md](docs/SPEC.md).
 
-La papelera no borra archivos automáticamente; el vaciado es manual y definitivo. **Todavía no incluye** sincronización automática, compartidos ni varios usuarios. La [especificación y hoja de ruta](docs/SPEC.md) detalla lo implementado y lo próximo.
+## Iniciar con Docker
 
-## Probarlo en CachyOS / Arch
-
-Necesitás Docker y Docker Compose. Con Docker funcionando, desde la raíz del repositorio:
+Necesitás Docker y el plugin Compose. En CachyOS/Arch, seguí también [docs/CACHYOS.md](docs/CACHYOS.md).
 
 ```bash
-cp .env.cachyos.example .env
-install -d -m 700 .selfdrive/data .selfdrive/state
+cp .env.cachyos.example .env  # en Debian/Ubuntu: cp .env.example .env
+install -d -m 700 .selfdrive/data .selfdrive/state  # ajustá estas rutas a tu .env
 openssl rand -hex 32
 ```
 
-Editá `.env`: elegí `ADMIN_USERNAME` y una contraseña larga en `ADMIN_PASSWORD`, pegá la clave generada en `SESSION_SECRET` y cambiá `LIBRARY_PATH` por una carpeta **existente** de tu PC. Esa carpeta se mostrará como «Facultad» inicialmente; podés darle otro nombre o sumar más ubicaciones después.
+Editá `.env`: definí `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SESSION_SECRET` (la clave generada), `DATA_DIR` y `STATE_DIR`. `LIBRARY_PATH` debe ser una carpeta existente del host. Comprobá `PUID` y `PGID` con `id -u` e `id -g`. El usuario y contraseña son únicos y fijos en `.env`; la contraseña no se guarda en SQLite.
 
 ```bash
 docker compose up -d --build
 docker compose ps
 ```
 
-Abrí [http://127.0.0.1:8080](http://127.0.0.1:8080). Para entrar desde el celular, conectalo a la misma Wi-Fi, cambiá `BIND_ADDRESS` en `.env` por la IP local de la PC y ejecutá `docker compose up -d`. Consultá la IP con `hostname -I`; una reserva DHCP en el router evita que cambie. La [guía de CachyOS](docs/CACHYOS.md) incluye la instalación de Docker y más detalles.
+Abrí `http://127.0.0.1:8080` o la IP y puerto definidos en `.env`. Para entrar desde otro equipo de la LAN, poné la IP local del servidor en `BIND_ADDRESS`. No expongas este HTTP directamente a Internet.
 
-## Instalarlo en Debian / Ubuntu
+### Vincular otras carpetas
 
-Instalá Docker Engine y el plugin Compose. Creá los directorios persistentes y copiá la configuración:
+Copiá `sources.example.json` a `sources.json` y usá `SOURCES_CONFIG=./sources.json` en `.env`. Cada entrada tiene `id`, `name` y una ruta **dentro del contenedor**. Copiá `compose.sources.example.yaml` a `compose.override.yaml` y montá cada carpeta del host en esa ruta con `:ro`. Reiniciá con `docker compose up -d --force-recreate`. Ambos archivos locales están ignorados por Git.
 
-```bash
-sudo install -d -o "$USER" -g "$USER" /srv/selfdrive/data /srv/selfdrive/state /srv/selfdrive/library
-cp .env.example .env
-id -u
-id -g
-openssl rand -hex 32
-```
+### Datos de v1
 
-En `.env`, completá usuario, contraseña y clave de sesión, ajustá `PUID`/`PGID` según los valores de `id`, y poné en `BIND_ADDRESS` la IP local reservada para el servidor. Luego iniciá con `docker compose up -d --build` y abrí `http://IP_DEL_SERVIDOR:8080` desde la LAN.
-
-## Vincular más carpetas sin duplicarlas
-
-Cada ubicación necesita un nombre y dos rutas: una carpeta real del host y su punto de montaje dentro del contenedor.
-
-1. Copiá `sources.example.json` a `sources.json` y cambiá `SOURCES_CONFIG=./sources.json` en `.env`.
-2. Agregá una entrada con identificador, nombre y ruta interna:
-
-   ```json
-   [
-     {"id": "facultad", "name": "Facultad", "path": "/library"},
-     {"id": "peliculas", "name": "Películas", "path": "/libraries/peliculas"}
-   ]
-   ```
-
-3. Copiá `compose.sources.example.yaml` a `compose.override.yaml`. Cambiá la ruta de ejemplo por tu carpeta real y agregá un montaje `:ro` por cada ubicación nueva.
-4. Aplicá los cambios con `docker compose up -d --force-recreate`.
-
-`sources.json` y `compose.override.yaml` son locales y están ignorados por Git. Si se desconecta una carpeta, NidoLAN la marca como no disponible y el resto sigue funcionando.
-
-## Datos y seguridad
-
-Mi Drive guarda los archivos con nombres internos aleatorios en `DATA_DIR` y sus metadatos y el hash de la contraseña en SQLite, dentro de `STATE_DIR`. Ambos directorios están fuera del contenedor. Una carpeta vinculada se monta en solo lectura y no se copia a `DATA_DIR`.
-
-`.env`, la base de datos, los archivos subidos y las rutas personales de `sources.json` y `compose.override.yaml` **no se suben a Git**. No abras el puerto 8080 a Internet mediante port forwarding, UPnP o DMZ: el login de esta versión usa HTTP para la LAN. Para acceso remoto hacen falta HTTPS, copias de seguridad y una arquitectura de acceso segura.
-
-Para respaldar Mi Drive, detené el servicio (`docker compose stop`), copiá **juntos** `DATA_DIR` y `STATE_DIR`, y volvé a iniciarlo (`docker compose start`). Para cambiar la contraseña, editá `.env`, ejecutá `docker compose up -d --force-recreate` y luego `docker compose exec selfdrive python -m app.admin reset-password`.
+`v1/` conserva el código anterior como referencia y no se ejecuta. La v2 no migra datos ni necesita conservarlos. Para empezar con Mi Drive vacío, configurá directorios **nuevos y distintos, fuera de `LIBRARY_PATH`**, en `DATA_DIR` y `STATE_DIR`; no modifiques ni borres la carpeta vinculada. Si reutilizás los directorios anteriores, la base existente puede contener archivos visibles en v2. Los blobs gestionados viven en `DATA_DIR` y SQLite en `STATE_DIR`; las ubicaciones vinculadas permanecen en sus carpetas originales.
 
 ## Desarrollo
 
-Backend en Python/FastAPI, páginas HTML con CSS y JavaScript pequeños, SQLite y un contenedor Docker. `app/main.py` ensambla routers; la autenticación, el explorador, la base y las ubicaciones vinculadas están en módulos separados.
+En dos terminales:
 
 ```bash
-python -m pip install -r requirements-dev.txt
-pytest
+python -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+PYTHONPATH=backend ADMIN_USERNAME=admin ADMIN_PASSWORD=desarrollo SESSION_SECRET=abcdefghijklmnopqrstuvwxyz0123456789 DATA_DIR=.selfdrive/data STATE_DIR=.selfdrive/state LIBRARY_DIR=/ruta/de/lectura .venv/bin/uvicorn app.main:create_app --factory --reload
 ```
 
-En Windows, podés crear un entorno virtual antes de instalar las dependencias:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
-python -m pytest
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-Las ramas se usan así: `main` es la versión recomendada, `cachyos` es la rama de trabajo para nuevas funciones y `debian` conserva la versión anterior orientada a Debian/Ubuntu.
+Vite abre `http://127.0.0.1:5173` y pasa `/api` a FastAPI en `127.0.0.1:8000`. Para verificar: `PYTHONPATH=backend .venv/bin/pytest` y `cd frontend && npm run build`. Usá valores de desarrollo propios; nunca subas `.env`, bases ni archivos personales a Git.
 
-## Licencia
+## Límites
 
-MIT. Ver [LICENSE](LICENSE).
+No hay varios usuarios, compartidos, sincronización ni reproducción de vídeo en línea. La búsqueda compara nombres, no contenido. La sesión usa una cookie sobre HTTP local; el acceso remoto futuro requiere HTTPS y un diseño de permisos.
+
+Licencia MIT: [LICENSE](LICENSE).
