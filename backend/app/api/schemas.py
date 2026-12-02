@@ -55,10 +55,15 @@ class SourceListing(BaseModel):
     offline: bool
 
 
+class EntryWithParents(Entry):
+    parents: list[Crumb]
+
+
 class SearchResults(BaseModel):
     query: str
-    entries: list[Entry]
-    truncated: bool
+    entries: list[EntryWithParents]
+    total: int
+    next_offset: int | None
 
 
 class LoginBody(BaseModel):

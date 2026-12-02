@@ -77,6 +77,14 @@ def source_entry(source: dict, path: Path) -> dict:
     }
 
 
+def source_parents(relative_path: str) -> list[dict]:
+    parts = Path(relative_path).parts[:-1]
+    return [
+        {"name": part, "id": None, "path": "/".join(parts[:index + 1])}
+        for index, part in enumerate(parts)
+    ]
+
+
 def list_source(source: dict, relative: str, sort: str) -> dict:
     if not source_status(source):
         if relative:
@@ -105,30 +113,35 @@ def list_source(source: dict, relative: str, sort: str) -> dict:
     return {"source": {"id": source["id"], "name": source["name"], "available": True}, "entries": entries, "breadcrumbs": breadcrumbs, "offline": False}
 
 
-def search_source(source: dict, query: str, remaining: int, limit: int = 20_000) -> tuple[list[dict], bool]:
+def search_source(source: dict, query: str, offset: int, limit: int) -> tuple[list[dict], int]:
     root = Path(source["path"]).resolve()
-    if not root.is_dir() or remaining <= 0:
-        return [], False
+    if not root.is_dir():
+        return [], 0
     results = []
-    visited = 0
+    total = 0
     folded = query.casefold()
+
+    def walk_error(exc: OSError) -> None:
+        raise AppError(503, "No se pudo completar la búsqueda en esta ubicación.") from exc
+
     try:
-        for current, directories, files in os.walk(root, followlinks=False):
+        for current, directories, files in os.walk(root, followlinks=False, onerror=walk_error):
             current_path = Path(current)
             directories[:] = [name for name in directories if not (current_path / name).is_symlink()]
+            directories.sort(key=lambda name: (name.casefold(), name))
+            files.sort(key=lambda name: (name.casefold(), name))
             for name in directories + files:
                 candidate = current_path / name
-                visited += 1
-                if visited > limit:
-                    return results, True
                 if candidate.is_symlink() or folded not in name.casefold():
                     continue
                 try:
-                    results.append(source_entry(source, candidate))
+                    entry = source_entry(source, candidate)
                 except (OSError, ValueError, RuntimeError):
                     continue
-                if len(results) >= remaining:
-                    return results, True
-    except OSError:
-        return results, True
-    return results, False
+                if offset <= total < offset + limit:
+                    entry["parents"] = source_parents(entry["path"])
+                    results.append(entry)
+                total += 1
+    except OSError as exc:
+        raise AppError(503, "No se pudo completar la búsqueda en esta ubicación.") from exc
+    return results, total

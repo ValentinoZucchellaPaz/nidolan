@@ -70,6 +70,72 @@ def test_drive_files_search_favorites_and_trash(client):
     assert http.get(f"/api/files/{file_id}/download").status_code == 404
 
 
+def test_search_pages_across_drive_and_source_with_parent_paths(client):
+    http, settings = client
+    headers = login(http)
+    drive_parent = http.post("/api/folders", headers=headers, json={"name": "Cuatrimestre"}).json()["id"]
+    drive_child = http.post("/api/folders", headers=headers, json={"name": "Redes", "parent_id": drive_parent}).json()["id"]
+    for index in range(10):
+        http.post(
+            "/api/files", headers=headers, data={"parent_id": drive_child},
+            files=[("upload", (f"apunte-{index:02}.txt", b"dato", "text/plain"))],
+        )
+    linked = settings.library_dir / "Materia" / "Unidad"
+    linked.mkdir(parents=True)
+    for index in range(20):
+        (linked / f"apunte-{index:02}.txt").write_text("dato")
+
+    first = http.get("/api/search", params={"q": "  apunte  "}).json()
+    assert first["query"] == "apunte"
+    assert first["total"] == 30
+    assert first["next_offset"] == 15
+    assert len(first["entries"]) == 15
+    assert [item["location"] for item in first["entries"]] == ["Mi Drive"] * 10 + ["Facultad"] * 5
+    assert first["entries"][0]["parents"] == [
+        {"name": "Cuatrimestre", "id": drive_parent, "path": None},
+        {"name": "Redes", "id": drive_child, "path": None},
+    ]
+    assert first["entries"][10]["parents"] == [
+        {"name": "Materia", "id": None, "path": "Materia"},
+        {"name": "Unidad", "id": None, "path": "Materia/Unidad"},
+    ]
+    drive_file = first["entries"][0]
+    assert http.get(f"/api/files/{drive_file['id']}").json()["parents"] == drive_file["parents"]
+    source_file = first["entries"][10]
+    assert http.get(
+        "/api/sources/facultad/file", params={"path": source_file["path"]}
+    ).json()["parents"] == source_file["parents"]
+
+    second = http.get("/api/search", params={"q": "apunte", "offset": 15, "limit": 15}).json()
+    assert second["total"] == 30
+    assert second["next_offset"] is None
+    assert len(second["entries"]) == 15
+    assert all(item["location"] == "Facultad" for item in second["entries"])
+    keys = [item["id"] or item["path"] for item in first["entries"] + second["entries"]]
+    assert len(keys) == len(set(keys)) == 30
+
+    assert http.get("/api/search", params={"q": "inexistente"}).json() == {
+        "query": "inexistente", "entries": [], "total": 0, "next_offset": None,
+    }
+    assert http.get("/api/search", params={"q": "apunte", "offset": -1}).status_code == 422
+    assert http.get("/api/search", params={"q": "apunte", "limit": 16}).status_code == 422
+    assert http.get("/api/search", params={"q": "apunte", "limit": 0}).status_code == 422
+
+
+def test_search_skips_trash_offline_source_and_symlinks(client, tmp_path: Path):
+    http, settings = client
+    headers = login(http)
+    folder_id = http.post("/api/folders", headers=headers, json={"name": "apunte viejo"}).json()["id"]
+    assert http.post(f"/api/nodes/{folder_id}/trash", headers=headers).status_code == 204
+    outside = tmp_path / "apunte privado.txt"
+    outside.write_text("privado")
+    (settings.library_dir / "apunte enlace.txt").symlink_to(outside)
+    assert http.get("/api/search", params={"q": "apunte"}).json()["total"] == 0
+    (settings.library_dir / "apunte enlace.txt").unlink()
+    settings.library_dir.rmdir()
+    assert http.get("/api/search", params={"q": "apunte"}).json()["total"] == 0
+
+
 def test_batch_upload_reports_partial_failure(client):
     http, _ = client
     headers = login(http)

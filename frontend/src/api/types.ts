@@ -11,7 +11,9 @@ export type Entry = {
   favorite: boolean;
   tags: string[];
   location: string;
+  parents?: { name: string; id: string | null; path: string | null }[];
 };
+export type EntryWithParents = Entry & { parents: NonNullable<Entry["parents"]> };
 
 export type Source = { id: string; name: string; available: boolean };
 export type DriveListing = {
@@ -29,7 +31,8 @@ export type SourceListing = {
 export type SearchResults = {
   query: string;
   entries: Entry[];
-  truncated: boolean;
+  total: number;
+  next_offset: number | null;
 };
 export type Session = { username: string; csrf_token: string };
 export type UploadResult = {

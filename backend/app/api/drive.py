@@ -10,6 +10,7 @@ from app.api.media import inline_file_response
 from app.api.schemas import (
     DriveListing,
     Entry,
+    EntryWithParents,
     FavoriteBody,
     FolderBody,
     MoveBody,
@@ -85,9 +86,9 @@ def upload(
     return {"uploaded": uploaded, "failed": failed}
 
 
-@router.get("/files/{file_id}", response_model=Entry)
+@router.get("/files/{file_id}", response_model=EntryWithParents)
 def file_metadata(file_id: str, request: Request, user: User):
-    return drive.managed_entry(drive.file_item(request.app.state.settings, file_id))
+    return drive.file_entry_with_parents(request.app.state.settings, file_id)
 
 
 @router.get("/files/{file_id}/download")

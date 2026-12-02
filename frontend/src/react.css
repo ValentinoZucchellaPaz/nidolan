@@ -55,6 +55,8 @@
 .file-details div { min-width: 130px; }
 .file-details dt { color: #8fa4c2; font-size: .76rem; }
 .file-details dd { margin: 4px 0 0; }
+.file-details .file-path-detail { flex: 1 0 100%; min-width: 0; padding-top: 14px; border-top: 1px solid #31425e; }
+.file-path-detail dd { overflow-wrap: anywhere; }
 .dialog-subject { overflow-wrap: anywhere; }
 .sidebar-close { display: none; }
 

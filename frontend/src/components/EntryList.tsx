@@ -41,18 +41,22 @@ export function EntryList({
 }) {
   if (view === "grid")
     return (
-      <div className="file-grid" id="file-list">
+      <div className="file-grid">
         {entries.map((entry) => <GridCard key={entry.id ?? `${entry.source_id}:${entry.path}`} entry={entry} onAction={onAction} moveDrag={moveDrag} />)}
       </div>
     );
   return (
-    <div className="file-list" id="file-list">
+    <div className="file-list">
       {entries.map((entry) => {
         const kind = iconKind(entry.name, entry.kind === "folder");
         const url = entryUrl(entry);
+        const parents = entry.parents ?? [];
+        const shownParents = parents.length > 3
+          ? [parents[0], parents[1], null, parents[parents.length - 1]]
+          : parents;
         return (
           <article
-            className={`file-row ${moveDrag?.targetId === entry.id && entry.kind === "folder" ? "move-target" : ""} ${moveDrag?.activeId === entry.id ? "moving-file" : ""}`}
+            className={`file-row ${entry.parents?.length ? "with-parent-path" : ""} ${moveDrag?.targetId === entry.id && entry.kind === "folder" ? "move-target" : ""} ${moveDrag?.activeId === entry.id ? "moving-file" : ""}`}
             key={entry.id ?? `${entry.source_id}:${entry.path}`}
             draggable={Boolean(moveDrag && entry.kind === "file" && entry.id)}
             onDragStart={moveDrag && entry.kind === "file" ? (event) => moveDrag.start(entry, event) : undefined}
@@ -73,6 +77,18 @@ export function EntryList({
             >
               {rowContent(entry, kind)}
             </Link>
+            {parents.length > 0 && (
+              <nav className="entry-parent-path" aria-label={`Carpetas de ${entry.name}: ${parents.map((parent) => parent.name).join(" / ")}`}>
+                {shownParents.map((parent, index) => parent ? (
+                  <span key={parent.id ?? parent.path}>
+                    {index > 0 && <span aria-hidden="true">/</span>}
+                    <Link title={parent.name} to={entryUrl({ ...entry, kind: "folder", id: parent.id, path: parent.path })}>
+                      {parent.name}
+                    </Link>
+                  </span>
+                ) : <span className="entry-parent-ellipsis" aria-hidden="true" key="ellipsis">/...</span>)}
+              </nav>
+            )}
             {onAction && <EntryMenu entry={entry} onAction={onAction} />}
           </article>
         );

@@ -126,6 +126,19 @@ def file_item(settings: Settings, file_id: str) -> dict:
         return dict(item)
 
 
+def file_entry_with_parents(settings: Settings, file_id: str) -> dict:
+    with database_connection(settings) as db:
+        item = node(db, file_id)
+        if item["kind"] != "file":
+            raise AppError(404, "Archivo no encontrado.")
+        entry = managed_entry(item)
+        entry["parents"] = [
+            {"name": parent["name"], "id": parent["id"], "path": None}
+            for parent in breadcrumbs(db, item["parent_id"])
+        ]
+        return entry
+
+
 def trash_entries(settings: Settings):
     with database_connection(settings) as db:
         return db.execute("""

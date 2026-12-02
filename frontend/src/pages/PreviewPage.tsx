@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, canPreview, fileUrl } from "../api/client";
-import type { Entry } from "../api/types";
+import type { EntryWithParents } from "../api/types";
 import { formatSize } from "../components/EntryList";
 
 export function PreviewPage() {
@@ -10,7 +10,7 @@ export function PreviewPage() {
   const fileId = params.fileId;
   const sourceId = params.sourceId;
   const path = params["*"] ?? "";
-  const [entry, setEntry] = useState<Entry | null>(null);
+  const [entry, setEntry] = useState<EntryWithParents | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -21,7 +21,7 @@ export function PreviewPage() {
     const url = fileId
       ? `/files/${encodeURIComponent(fileId)}`
       : `/sources/${encodeURIComponent(sourceId ?? "")}/file?path=${encodeURIComponent(path)}`;
-    api<Entry>(url)
+    api<EntryWithParents>(url)
       .then((data) => {
         if (active) setEntry(data);
       })
@@ -46,6 +46,7 @@ export function PreviewPage() {
       ? `/drive/${encodeURIComponent(entry.parent_id)}`
       : "/drive"
     : `/sources/${encodeURIComponent(sourceId ?? "")}/${parent}`;
+  const fullPath = entry && [entry.location, ...entry.parents.map((folder) => folder.name), entry.name].join(" / ");
   return (
     <>
       <div className="browser-location-bar preview-location-bar">
@@ -129,6 +130,10 @@ export function PreviewPage() {
             <div>
               <dt>Modificado</dt>
               <dd>{new Date(entry.updated_at).toLocaleString("es-AR")}</dd>
+            </div>
+            <div className="file-path-detail">
+              <dt>Ruta completa</dt>
+              <dd>{fullPath}</dd>
             </div>
           </dl>
         </>
